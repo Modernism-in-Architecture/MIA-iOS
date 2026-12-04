@@ -1,5 +1,5 @@
 //
-//  BuildingsManager.swift
+//  RemoteBuildingFetcher.swift
 //  MIAapp
 //
 //  Created by Sören Kirchner (privat) on 07.07.23.
@@ -9,17 +9,25 @@ import Foundation
 import OSLog
 import MIACore
 
-// MARK: - BuildingsManager
+// MARK: - RemoteBuildingFetcher
 
-public class BuildingsManager {
+public protocol BuildingFetching: Sendable {
+
+    func getBuildings() async throws(ManagerError) -> [Building]
+    func getBuildingDetail(for id: Int) async throws(ManagerError) -> BuildingDetail
+}
+
+public final class RemoteBuildingFetcher: BuildingFetching {
     
-    public init() {}
+    private let session: URLSession?
 
-    let mapper = BuildingsMapper()
+    public init(session: URLSession? = nil) {
+        self.session = session
+    }
 
     public func getBuildings() async throws(ManagerError) -> [Building] {
 
-        let result = await MIAClient.fetch(.buildings)
+        let result = await MIAClient.fetch(.buildings, session: session)
         
         switch result {
         case .success(let data):
@@ -27,7 +35,7 @@ public class BuildingsManager {
             do {
                 
                 let jsonData = try JSONDecoder().decode(APIBuildings.self, from: data.data)
-                return mapper.map(jsonData)
+                return BuildingsMapper().map(jsonData)
             } catch {
                 throw ManagerError.unknown
             }
@@ -37,10 +45,10 @@ public class BuildingsManager {
         }
     }
     
-    public func getBuildingDetail(for id: Int) async throws -> BuildingDetail {
+    public func getBuildingDetail(for id: Int) async throws(ManagerError) -> BuildingDetail {
         
         let startTime = CFAbsoluteTimeGetCurrent()
-        let result = await MIAClient.fetch(.building(id: id))
+        let result = await MIAClient.fetch(.building(id: id), session: session)
         Logger.buildingsManager.debug("Load Building with id: \(id) - Time Elapsed: \(CFAbsoluteTimeGetCurrent() - startTime)")
 
         switch result {
@@ -51,7 +59,7 @@ public class BuildingsManager {
                 let jsonData = try JSONDecoder().decode(APIBuildingDetail.self, from: data.data)
                 Logger.buildingsManager.debug("decoded Building with id: \(id) - Time Elapsed: \(CFAbsoluteTimeGetCurrent() - startTime)")
                 
-                let business = mapper.map(jsonData)
+                let business = BuildingsMapper().map(jsonData)
                 Logger.buildingsManager.debug("mapped Building with id: \(id) - Time Elapsed: \(CFAbsoluteTimeGetCurrent() - startTime)")
                 
                 return business

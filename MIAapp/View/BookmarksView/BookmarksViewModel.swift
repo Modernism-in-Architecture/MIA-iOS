@@ -28,6 +28,14 @@ class BookmarksViewModel: ObservableObject {
     
     init() {
         
+        #if DEBUG
+        if TestLaunch.usesIsolatedServices {
+
+            isSignedIn = true
+            return
+        }
+        #endif
+
         getStatus()
         fetch()
     }
@@ -52,6 +60,9 @@ private extension BookmarksViewModel {
     func save(_ entry: BookmarkEntry) {
         
         bookmarks.insert(entry)
+        #if DEBUG
+        if TestLaunch.usesIsolatedServices { return }
+        #endif
         CKContainer.default().privateCloudDatabase.save(entry.record) { record, error in
             
             guard record != nil else {
@@ -67,6 +78,9 @@ private extension BookmarksViewModel {
     func delete(_ entry: BookmarkEntry) {
         
         self.bookmarks.remove(entry)
+        #if DEBUG
+        if TestLaunch.usesIsolatedServices { return }
+        #endif
         CKContainer.default().privateCloudDatabase.delete(withRecordID: entry.record.recordID , completionHandler: { recordID, error in
             
             if recordID == nil {
@@ -131,7 +145,11 @@ extension BookmarksViewModel {
     }
     
     func fetch() {
-        
+
+        #if DEBUG
+        if TestLaunch.usesIsolatedServices { return }
+        #endif
+
         let predicate = NSPredicate(value: true)
         let query = CKQuery(recordType: recordType, predicate: predicate)
         let queryOperation = CKQueryOperation(query: query)

@@ -12,14 +12,19 @@ import MIACoreNetworking
 
 // MARK: - BuildingsListViewModel
 
+@MainActor
 class BuildingsListViewModel: ObservableObject {
         
     @Published
     var state: LoadingState<[Building]> = .loading
 
-    private var buildingsMangager = BuildingsManager()
+    private let buildingFetcher: any BuildingFetching
     
-    private var fetchTask: Task<Void, Error>?
+    private var fetchTask: Task<Void, Never>?
+
+    init(buildingFetcher: any BuildingFetching = RemoteBuildingFetcher()) {
+        self.buildingFetcher = buildingFetcher
+    }
 }
 
 // MARK: - Load
@@ -42,7 +47,7 @@ extension BuildingsListViewModel {
 extension BuildingsListViewModel {
     
     func refresh() async {
-        
+
         fetchTask?.cancel()
         fetchTask = Task {
             await performFetch()
@@ -52,14 +57,13 @@ extension BuildingsListViewModel {
 
 // MARK: - Load Buildings
 
-@MainActor
 private extension BuildingsListViewModel {
     
     func performFetch() async {
         
         do {
             
-            let buildings = try await buildingsMangager.getBuildings()
+            let buildings = try await buildingFetcher.getBuildings()
             self.handle(buildings: buildings)
         } catch {
             self.handleLoadError(error: error)
@@ -88,7 +92,7 @@ private extension BuildingsListViewModel {
 extension BuildingsListViewModel {
     
     func fetchBuildingFor(id: Int) async throws -> BuildingDetail {
-        try await buildingsMangager.getBuildingDetail(for: id)
+        try await buildingFetcher.getBuildingDetail(for: id)
     }
 }
 

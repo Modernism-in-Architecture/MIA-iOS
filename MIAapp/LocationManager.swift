@@ -11,7 +11,7 @@ import Combine
 
 class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
 
-    private let locationManager = CLLocationManager()
+    private var locationManager: CLLocationManager?
     
     @Published 
     var location: CLLocation? = nil
@@ -19,10 +19,20 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     override init() {
 
         super.init()
-        self.locationManager.delegate = self
-        self.locationManager.desiredAccuracy = kCLLocationAccuracyBest
-        self.locationManager.requestWhenInUseAuthorization()
-        self.locationManager.startUpdatingLocation()
+        #if DEBUG
+        if TestLaunch.usesIsolatedServices {
+
+            location = .leipzig
+            return
+        }
+        #endif
+
+        let manager = CLLocationManager()
+        locationManager = manager
+        manager.delegate = self
+        manager.desiredAccuracy = kCLLocationAccuracyBest
+        manager.requestWhenInUseAuthorization()
+        manager.startUpdatingLocation()
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
