@@ -49,8 +49,15 @@ extension BuildingsListViewModel {
     func refresh() async {
 
         fetchTask?.cancel()
-        fetchTask = Task {
+        let task = Task {
             await performFetch()
+        }
+        fetchTask = task
+
+        await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
         }
     }
 }

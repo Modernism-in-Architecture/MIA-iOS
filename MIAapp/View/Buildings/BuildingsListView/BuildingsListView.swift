@@ -17,11 +17,7 @@ struct BuildingsListView: View {
     var router: MIARouter
 
     var body: some View {
-        
         content
-            .refreshable {
-                await buildingsViewModel.refresh()
-            }
     }
 }
 
@@ -41,7 +37,24 @@ extension BuildingsListView {
             MIAActivityIndicator()
             
         case .error(let error):
-            MIAErrorView(error: error)
+            GeometryReader { geometry in
+
+                List {
+
+                    MIAErrorView(error: error)
+                        .frame(maxWidth: .infinity, minHeight: geometry.size.height)
+                        .listRowInsets(EdgeInsets())
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .scrollBounceBehavior(.always)
+                .refreshable {
+                    await buildingsViewModel.refresh()
+                }
+                .accessibilityIdentifier("buildings.error.list")
+            }
         }
     }
 }

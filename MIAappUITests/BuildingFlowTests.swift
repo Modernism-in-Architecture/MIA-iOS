@@ -39,13 +39,36 @@ final class BuildingFlowTests: XCTestCase {
     }
 
     @MainActor
-    func testDisplaysInitialBuildingsError() {
+    func testPullToRefreshRecoversFromInitialBuildingsError() {
 
         let app = launch(failFirstRequest: true)
         let error = app.staticTexts["Network Error"]
         XCTAssertTrue(error.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["The server is not reachable.\nPlease try again later!"].exists)
 
-        XCTAssertFalse(app.staticTexts["buildings.row.42"].exists)
+        let building = app.staticTexts["buildings.row.42"]
+        XCTAssertFalse(building.exists)
+        attachScreenshot(of: app, named: "buildings-error")
+
+        let errorList = app.descendants(matching: .any)["buildings.error.list"]
+        XCTAssertTrue(errorList.exists, app.debugDescription)
+        let start = errorList.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+        let end = errorList.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+        start.press(forDuration: 0.05, thenDragTo: end)
+
+        XCTAssertTrue(building.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertEqual(building.label, "Fixture House")
+        XCTAssertFalse(error.exists)
+        attachScreenshot(of: app, named: "buildings-recovered")
+    }
+
+    @MainActor
+    private func attachScreenshot(of app: XCUIApplication, named name: String) {
+
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     @MainActor

@@ -47,10 +47,10 @@ image fixtures, in-memory bookmarks, and a fixed location. The launch arguments
 set an English locale for stable UI assertions. Each test launches a fresh
 app process, clearing these fixtures' runtime state. Adding
 `--mia-fail-first-buildings` returns a server error for the first buildings
-request and allows the next request to succeed. The UI suite checks the
-existing error screen, which has no retry action. A unit test verifies
-recovery through the building list view model's refresh operation. The
-fixture startup and transport are compiled only in Debug builds.
+request and allows the next request to succeed. The UI suite checks that
+pulling down on the building list error screen reloads the list and clears the
+error. A unit test also verifies recovery through the view model's refresh
+operation. The fixture startup and transport are compiled only in Debug builds.
 
 ## Fastlane 
 
