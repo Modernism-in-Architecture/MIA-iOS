@@ -13,7 +13,7 @@ import MIACore
 
 class MIARouter: ObservableObject {
     
-    private var buildingsMangager = BuildingsManager()
+    private let buildingFetcher = RemoteBuildingFetcher()
     
     @Published
     var path = NavigationPath()

@@ -1,0 +1,2 @@
+// Local developer credentials are optional for simulator tests.
+#include? "Config.xcconfig"

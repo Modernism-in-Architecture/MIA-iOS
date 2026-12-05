@@ -13,9 +13,18 @@ import MIACore
 
 public final class MIAClient {
 
-    private static let session = URLSession.shared
+    private static let session: URLSession = {
+
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--mia-ui-testing") {
+            return FixtureURLProtocol.makeSession()
+        }
+        #endif
+
+        return .shared
+    }()
     
-    static func fetch(_ request: URLRequest) async -> Result<ClientResult, ClientError> {
+    static func fetch(_ request: URLRequest, using session: URLSession) async -> Result<ClientResult, ClientError> {
         
         let startTime = CFAbsoluteTimeGetCurrent()
         
@@ -35,13 +44,13 @@ public final class MIAClient {
         }
     }
     
-    public static func fetch(_ request: MIARequest) async -> Result<ClientResult, ClientError> {
+    public static func fetch(_ request: MIARequest, session: URLSession? = nil) async -> Result<ClientResult, ClientError> {
         
         guard let urlRequest = request.request else {
             return .failure(.InternalError(.init(message: "Wrong Url")))
         }
         
-        return await fetch(urlRequest)
+        return await fetch(urlRequest, using: session ?? self.session)
     }
     
     private static func checkStatusCode(_ response: HTTPURLResponse, _ data: Data) -> Result<ClientResult, ClientError> {
@@ -77,7 +86,7 @@ extension MIAClient {
             return .success(image)
         }
         
-        let result = await fetch(URLRequest(url: url))
+        let result = await fetch(URLRequest(url: url), using: session)
         
         switch result {
             

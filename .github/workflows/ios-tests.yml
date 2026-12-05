@@ -1,0 +1,36 @@
+name: iOS Tests
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  simulator-tests:
+    name: Unit and UI tests
+    runs-on: xcode-27
+    timeout-minutes: 25
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+      MIA_SIMULATOR_RUNTIME: "27.1"
+      MIA_TEST_OUTPUT_DIR: ${{ runner.temp }}/mia-test-results
+      MIA_TEST_DERIVED_DATA: ${{ runner.temp }}/mia-derived-data
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run simulator tests
+        run: scripts/test-ios.sh all
+
+      - name: Upload test logs and results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-test-results
+          path: ${{ runner.temp }}/mia-test-results
+          if-no-files-found: warn

@@ -15,7 +15,11 @@ class BuildingViewModel: ObservableObject {
     @Published
     var detail: LoadingState<BuildingDetail> = .loading
     
-    private var buildingsMangager = BuildingsManager()
+    private let buildingFetcher: any BuildingFetching
+
+    init(buildingFetcher: any BuildingFetching = RemoteBuildingFetcher()) {
+        self.buildingFetcher = buildingFetcher
+    }
 }
 
 // MARK: - Load BuildingDetail
@@ -27,15 +31,13 @@ extension BuildingViewModel {
         do {
             
             let startTime = CFAbsoluteTimeGetCurrent()
-            let detail = try await buildingsMangager.getBuildingDetail(for: id)
+            let detail = try await buildingFetcher.getBuildingDetail(for: id)
             Logger.buildingDetail.debug("Fetch Building with id: \(id) - Time Elapsed: \(CFAbsoluteTimeGetCurrent() - startTime)")
             await handle(detail: detail)
             Logger.buildingDetail.debug("Handle Building with id: \(id) - Time Elapsed: \(CFAbsoluteTimeGetCurrent() - startTime)")
             
-        } catch let error as ManagerError {
-            await handleLoadError(error: error)
         } catch {
-            await handleLoadError(error: .unknown)
+            await handleLoadError(error: error)
         }
     }
 }
