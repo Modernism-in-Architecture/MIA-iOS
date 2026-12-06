@@ -28,6 +28,26 @@
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
       shouldUseLaunchSchemeArgsEnv = "YES">
       <Testables>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "68A000000000000000000100"
+               BuildableName = "MIAappTests.xctest"
+               BlueprintName = "MIAappTests"
+               ReferencedContainer = "container:MIAapp.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "68A000000000000000000200"
+               BuildableName = "MIAappUITests.xctest"
+               BlueprintName = "MIAappUITests"
+               ReferencedContainer = "container:MIAapp.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

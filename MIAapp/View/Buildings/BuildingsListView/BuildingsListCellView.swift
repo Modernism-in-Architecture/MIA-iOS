@@ -47,6 +47,7 @@ struct BuildingsListCellView: View {
             
             Text(building.name)
                 .lineLimit(1)
+                .accessibilityIdentifier("buildings.row.\(building.id)")
             Text("\(building.city), \(building.country)")
                 .font(.caption)
                 .lineLimit(1)

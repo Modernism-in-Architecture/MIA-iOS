@@ -94,6 +94,7 @@ private extension BuildingDetailSuccessView {
         VStack(alignment: .leading) {
             
             Text(buildingDetail.name)
+                .accessibilityIdentifier("building.detail.title")
                 .font(.headline)
                 .padding(.bottom, 5)
             if !buildingDetail.buildingType.isEmpty {

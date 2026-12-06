@@ -32,23 +32,36 @@ struct MIAappApp: App {
         
         WindowGroup {
             
-            ContentView()
-                .environmentObject(tabController)
-                .environmentObject(router)
-                .environmentObject(buildingsListViewModel)
-                .environmentObject(mapViewModel)
-                .environmentObject(architectsListViewModel)
-                .environmentObject(cloudKitBookmarksController)
-                .task {
-                    
-                    buildingsListViewModel.fetch()
-                    architectsListViewModel.fetch()
-                }
-                .onOpenURL { url in
-                    
-                    router.deepLinkTarget = url
-                    router.checkDeepLinkTarget()
-                }
+            #if DEBUG
+            if TestLaunch.isUnitTestHost {
+                Color.clear
+            } else {
+                appContent
+            }
+            #else
+            appContent
+            #endif
         }
+    }
+
+    private var appContent: some View {
+
+        ContentView()
+            .environmentObject(tabController)
+            .environmentObject(router)
+            .environmentObject(buildingsListViewModel)
+            .environmentObject(mapViewModel)
+            .environmentObject(architectsListViewModel)
+            .environmentObject(cloudKitBookmarksController)
+            .task {
+
+                buildingsListViewModel.fetch()
+                architectsListViewModel.fetch()
+            }
+            .onOpenURL { url in
+
+                router.deepLinkTarget = url
+                router.checkDeepLinkTarget()
+            }
     }
 }

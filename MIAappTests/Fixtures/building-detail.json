@@ -1,0 +1,26 @@
+{
+  "data": {
+    "id": 42,
+    "name": "Fixture House",
+    "yearOfConstruction": "1929",
+    "isProtected": false,
+    "address": "",
+    "zipCode": "",
+    "city": "",
+    "country": "Germany",
+    "latitude": 51.84,
+    "longitude": 12.23,
+    "feedImage": "",
+    "galleryImages": ["https://fixture.invalid/house.png", "http://["],
+    "subtitle": "",
+    "todaysUse": "",
+    "buildingType": "",
+    "history": "",
+    "historyMarkdown": "",
+    "description": "",
+    "descriptionMarkdown": "",
+    "directions": "",
+    "architects": [],
+    "absoluteURL": "https://fixture.invalid/buildings/42"
+  }
+}

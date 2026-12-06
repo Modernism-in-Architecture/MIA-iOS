@@ -15,7 +15,7 @@ struct Provider {
     
     // MARK: - Properties
     
-    let manager = BuildingsManager()
+    let buildingFetcher = RemoteBuildingFetcher()
 }
 
 // MARK: - Protocol Methods
@@ -53,7 +53,7 @@ private extension Provider {
     func getBuildings() async -> [Building] {
 
         do {
-            return try await manager.getBuildings()
+            return try await buildingFetcher.getBuildings()
         } catch {
             return []
         }
