@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 final class BuildingFlowTests: XCTestCase {
@@ -9,33 +10,166 @@ final class BuildingFlowTests: XCTestCase {
     }
 
     @MainActor
-    func testOpensBuildingAndSwitchesTabs() {
+    func testStartsOnHomeAndKeepsSeparateTabPaths() {
 
         let app = launch()
-        let building = app.staticTexts["buildings.row.42"]
+        let building = buildingRow(in: app)
         XCTAssertTrue(building.waitForExistence(timeout: timeout))
-        XCTAssertEqual(building.label, "Fixture House")
+        let homeLogo = app.descendants(matching: .any)["home.header.logo"]
+        let favorites = app.buttons["home.favorites.filter"]
+        XCTAssertTrue(homeLogo.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertEqual(homeLogo.label, "MIA")
+        XCTAssertEqual(favorites.label, "My Favorites")
+        XCTAssertEqual(app.tabBars.buttons["Home"].label, "Home")
+        XCTAssertFalse(app.navigationBars.staticTexts["Home"].exists)
+        attachScreenshot(of: app, named: "home")
+
         building.tap()
+        assertFixtureDetail(in: app)
 
-        let detail = app.staticTexts["building.detail.title"]
-        XCTAssertTrue(detail.waitForExistence(timeout: timeout))
-        XCTAssertEqual(detail.label, "Fixture House")
+        selectTab("Map", in: app)
+        let mapLogo = mapHeader(in: app)
+        XCTAssertTrue(mapLogo.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertEqual(mapLogo.label, "MIA")
+        XCTAssertEqual(app.tabBars.buttons["Map"].label, "Map")
+        if UIDevice.current.userInterfaceIdiom == .phone && app.frame.height > app.frame.width {
+            XCTAssertFalse(app.navigationBars.firstMatch.exists, app.debugDescription)
+        } else {
+            XCTAssertFalse(app.navigationBars.staticTexts["Map"].exists)
+        }
+        attachScreenshot(of: app, named: "map")
 
-        let leadingEdge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
-        let trailingPoint = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
-        leadingEdge.press(forDuration: 0.05, thenDragTo: trailingPoint)
-        XCTAssertTrue(building.waitForExistence(timeout: timeout), app.debugDescription)
-
-        // SwiftUI can present the tabs in a sidebar instead of a tab bar.
-        let bookmarksTab = app.buttons.matching(NSPredicate(format: "label == %@", "Bookmarks")).firstMatch
-        XCTAssertTrue(bookmarksTab.waitForExistence(timeout: timeout), app.debugDescription)
-        bookmarksTab.tap()
-        XCTAssertTrue(app.navigationBars["Bookmarks"].waitForExistence(timeout: timeout))
-
-        let buildingsTab = app.buttons.matching(NSPredicate(format: "label == %@", "Buildings")).firstMatch
-        XCTAssertTrue(buildingsTab.waitForExistence(timeout: timeout), app.debugDescription)
-        buildingsTab.tap()
+        selectTab("Home", in: app)
+        assertFixtureDetail(in: app)
+        goBack(in: app)
         XCTAssertTrue(building.waitForExistence(timeout: timeout))
+    }
+
+    @MainActor
+    func testBuildingLinkOpensDetailOnHome() {
+
+        let app = launch(environment: ["MIA_TEST_BUILDING_URL": "MIAApp://building/42"])
+        assertFixtureDetail(in: app)
+
+        goBack(in: app)
+        XCTAssertTrue(buildingRow(in: app).waitForExistence(timeout: timeout))
+    }
+
+    @MainActor
+    func testShowOnMapFocusesBuildingAndBackPreservesPannedViewport() {
+
+        let app = launch()
+        let building = buildingRow(in: app)
+        XCTAssertTrue(building.waitForExistence(timeout: timeout))
+        building.tap()
+        assertFixtureDetail(in: app)
+
+        let showOnMap = app.buttons["building.showOnMap"]
+        for _ in 0..<4 where !showOnMap.isHittable {
+            app.swipeUp()
+        }
+        XCTAssertTrue(showOnMap.isHittable, app.debugDescription)
+        showOnMap.tap()
+        XCTAssertTrue(mapHeader(in: app).waitForExistence(timeout: timeout), app.debugDescription)
+
+        let pin = app.descendants(matching: .any).matching(identifier: "map.pin.42").firstMatch
+        XCTAssertTrue(pin.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertTrue(pin.isHittable)
+        let focusedPinX = pin.frame.midX
+        XCTAssertEqual(focusedPinX, app.frame.midX, accuracy: 36)
+
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.35))
+        let end = start.withOffset(CGVector(dx: 66, dy: 0))
+        start.press(forDuration: 0.15, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.35)
+
+        let pannedPinX = pin.frame.midX
+        let pannedPinY = pin.frame.midY
+        XCTAssertGreaterThan(abs(pannedPinX - focusedPinX), 20)
+        pin.tap()
+        assertFixtureDetail(in: app)
+
+        goBack(in: app)
+        XCTAssertTrue(mapHeader(in: app).waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertTrue(pin.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertEqual(pin.frame.midX, pannedPinX, accuracy: 20)
+        XCTAssertEqual(pin.frame.midY, pannedPinY, accuracy: 20)
+        attachScreenshot(of: app, named: "map-after-back")
+    }
+
+    @MainActor
+    func testFavoritesFilterPersistsAcrossTabsAndUpdatesAfterRemovingFavorite() {
+
+        let app = launch(environment: ["MIA_TEST_FAVORITE_IDS": "999,42"])
+        let building = buildingRow(in: app)
+        let otherBuilding = app.staticTexts["buildings.row.43"]
+        XCTAssertTrue(building.waitForExistence(timeout: timeout))
+        XCTAssertTrue(otherBuilding.exists)
+        let filter = app.buttons["home.favorites.filter"]
+        filter.tap()
+        XCTAssertTrue(building.waitForExistence(timeout: timeout))
+        XCTAssertFalse(otherBuilding.exists)
+        attachScreenshot(of: app, named: "favorites-active")
+
+        selectTab("Map", in: app)
+        XCTAssertTrue(mapHeader(in: app).waitForExistence(timeout: timeout), app.debugDescription)
+        selectTab("Home", in: app)
+        XCTAssertTrue(building.waitForExistence(timeout: timeout))
+        XCTAssertFalse(otherBuilding.exists)
+
+        building.tap()
+        assertFixtureDetail(in: app)
+        app.buttons["building.favorite.toggle"].tap()
+        goBack(in: app)
+        assertFavoritesState("home.favorites.empty", in: app)
+        XCTAssertFalse(building.exists)
+
+        app.buttons["Show All Buildings"].tap()
+        XCTAssertTrue(building.waitForExistence(timeout: timeout))
+        XCTAssertTrue(otherBuilding.exists)
+    }
+
+    @MainActor
+    func testFavoritesFollowFeedOrder() {
+
+        let app = launch(environment: ["MIA_TEST_FAVORITE_IDS": "43,42"])
+        app.buttons["home.favorites.filter"].tap()
+
+        let house = buildingRow(in: app)
+        let library = app.staticTexts["buildings.row.43"]
+        XCTAssertTrue(house.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertTrue(library.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertLessThan(house.frame.minY, library.frame.minY)
+    }
+
+    @MainActor
+    func testFavoritesWithNoSavedBuildingsShowsEmptyState() {
+
+        let app = launch()
+        app.buttons["home.favorites.filter"].tap()
+        assertFavoritesState("home.favorites.empty", in: app)
+        XCTAssertFalse(buildingRow(in: app).exists)
+    }
+
+    @MainActor
+    func testLoadingFavoritesCanReturnToFullFeed() {
+
+        let app = launch(environment: ["MIA_TEST_FAVORITES_STATE": "loading"])
+        let filter = app.buttons["home.favorites.filter"]
+        filter.tap()
+        assertFavoritesState("home.favorites.loading", in: app)
+        filter.tap()
+        XCTAssertTrue(buildingRow(in: app).waitForExistence(timeout: timeout))
+    }
+
+    @MainActor
+    func testUnavailableFavoritesCanReturnToFullFeed() {
+
+        let app = launch(environment: ["MIA_TEST_FAVORITES_STATE": "unavailable"])
+        let filter = app.buttons["home.favorites.filter"]
+        filter.tap()
+        assertFavoritesState("home.favorites.unavailable", in: app)
+        filter.tap()
+        XCTAssertTrue(buildingRow(in: app).waitForExistence(timeout: timeout))
     }
 
     @MainActor
@@ -63,6 +197,44 @@ final class BuildingFlowTests: XCTestCase {
     }
 
     @MainActor
+    private func buildingRow(in app: XCUIApplication) -> XCUIElement {
+        app.staticTexts["buildings.row.42"]
+    }
+
+    @MainActor
+    private func mapHeader(in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)["map.header.logo"]
+    }
+
+    @MainActor
+    private func assertFixtureDetail(in app: XCUIApplication) {
+
+        let title = app.staticTexts["building.detail.title"]
+        XCTAssertTrue(title.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertEqual(title.label, "Fixture House")
+    }
+
+    @MainActor
+    private func selectTab(_ name: String, in app: XCUIApplication) {
+
+        let tab = app.tabBars.buttons[name]
+        XCTAssertTrue(tab.waitForExistence(timeout: timeout), app.debugDescription)
+        tab.tap()
+    }
+
+    @MainActor
+    private func goBack(in app: XCUIApplication) {
+        app.navigationBars.buttons.firstMatch.tap()
+    }
+
+    @MainActor
+    private func assertFavoritesState(_ identifier: String, in app: XCUIApplication) {
+
+        let state = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+        XCTAssertTrue(state.waitForExistence(timeout: timeout), app.debugDescription)
+    }
+
+    @MainActor
     private func attachScreenshot(of app: XCUIApplication, named name: String) {
 
         let attachment = XCTAttachment(screenshot: app.screenshot())
@@ -72,13 +244,17 @@ final class BuildingFlowTests: XCTestCase {
     }
 
     @MainActor
-    private func launch(failFirstRequest: Bool = false) -> XCUIApplication {
+    private func launch(
+        failFirstRequest: Bool = false,
+        environment: [String: String] = [:]
+    ) -> XCUIApplication {
 
         let app = XCUIApplication()
         app.launchArguments = ["--mia-ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         if failFirstRequest {
             app.launchArguments.append("--mia-fail-first-buildings")
         }
+        app.launchEnvironment = environment
         app.launch()
         return app
     }

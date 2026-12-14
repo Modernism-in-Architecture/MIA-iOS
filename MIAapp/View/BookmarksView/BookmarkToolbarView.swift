@@ -8,29 +8,30 @@
 import SwiftUI
 
 struct BookmarkToolbarView: View {
-    
-    @EnvironmentObject var cloudKitBookmarksController: BookmarksViewModel
-    
+
+    @EnvironmentObject
+    private var favorites: BookmarksViewModel
+
     let id: Int
-    
+
     var body: some View {
-        Button(action: toggleBookmark) {
-            Image(systemName: isBookmarked ? "bookmark.fill" : "bookmark")
+
+        Button {
+            Task { await favorites.toggle(id: id) }
+        } label: {
+
+            Label(
+                isBookmarked ? "Remove from Favorites" : "Add to Favorites",
+                systemImage: isBookmarked ? "bookmark.fill" : "bookmark"
+            )
         }
-        .foregroundColor(isBookmarked ? Color.red : Color.secondary)
+        .labelStyle(.iconOnly)
+        .foregroundStyle(isBookmarked ? Color.red : Color.primary)
+        .disabled(favorites.state != .loaded || favorites.isUpdating)
+        .accessibilityIdentifier("building.favorite.toggle")
     }
-    
-    var isBookmarked: Bool {
-        cloudKitBookmarksController.contains(id: id)
-    }
-    
-    func toggleBookmark() {
-        cloudKitBookmarksController.toggle(id: id)
+
+    private var isBookmarked: Bool {
+        favorites.contains(id: id)
     }
 }
-
-//struct BookmarkToolbarView_Previews: PreviewProvider {
-//    static var previews: some View {
-//        BookmarkToolbarView()
-//    }
-//}

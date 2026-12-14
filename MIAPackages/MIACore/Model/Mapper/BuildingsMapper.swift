@@ -10,7 +10,7 @@ import MapKit
 // MARK: - BuildingsMapper
 
 public final class BuildingsMapper {
-    
+
     public init() {}
     
     public func map(_ model: APIBuildings) -> [Building] {
@@ -18,7 +18,7 @@ public final class BuildingsMapper {
     }
 
     public func map(_ model: APIBuildings.APIBuilding) -> Building {
-        
+
         Building(
             id: model.id,
             name: model.name,
@@ -27,7 +27,8 @@ public final class BuildingsMapper {
             country: model.country,
             feedImage: model.feedImage,
             previewImage: model.previewImage,
-            coordinate: CLLocationCoordinate2D(latitude: model.latitude, longitude: model.longitude)
+            coordinate: CLLocationCoordinate2D(latitude: model.latitude, longitude: model.longitude),
+            architectIDs: model.architectIDs
         )
     }
 }

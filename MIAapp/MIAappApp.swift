@@ -9,7 +9,7 @@ import SwiftUI
 
 @main
 struct MIAappApp: App {
-    
+
     @StateObject
     var tabController = TabController()
     
@@ -18,9 +18,6 @@ struct MIAappApp: App {
     
     @StateObject
     var buildingsListViewModel = BuildingsListViewModel()
-    
-    @StateObject
-    var mapViewModel = MIAMapViewModel()
     
     @StateObject
     var architectsListViewModel = ArchitectsListViewModel()
@@ -50,7 +47,7 @@ struct MIAappApp: App {
             .environmentObject(tabController)
             .environmentObject(router)
             .environmentObject(buildingsListViewModel)
-            .environmentObject(mapViewModel)
+            .environmentObject(router.mapViewModel)
             .environmentObject(architectsListViewModel)
             .environmentObject(cloudKitBookmarksController)
             .task {
@@ -58,10 +55,19 @@ struct MIAappApp: App {
                 buildingsListViewModel.fetch()
                 architectsListViewModel.fetch()
             }
-            .onOpenURL { url in
+            .task {
+                await cloudKitBookmarksController.fetch()
+            }
+            #if DEBUG
+            .task {
 
-                router.deepLinkTarget = url
-                router.checkDeepLinkTarget()
+                if let url = TestLaunch.buildingURL {
+                    router.open(url)
+                }
+            }
+            #endif
+            .onOpenURL { url in
+                router.open(url)
             }
     }
 }

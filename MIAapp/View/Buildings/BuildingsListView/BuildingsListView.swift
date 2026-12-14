@@ -9,33 +9,108 @@ import SwiftUI
 import MIACoreUI
 
 struct BuildingsListView: View {
-    
-    @EnvironmentObject 
-    var buildingsViewModel: BuildingsListViewModel
-    
+
     @EnvironmentObject
-    var router: MIARouter
+    private var buildingsViewModel: BuildingsListViewModel
+
+    @EnvironmentObject
+    private var favorites: BookmarksViewModel
+
+    @State
+    private var showsFavorites = false
 
     var body: some View {
+
         content
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+
+                ToolbarItem(placement: .topBarLeading) {
+
+                    MIAToolBarLogo()
+                        .accessibilityIdentifier("home.header.logo")
+                }
+                .sharedBackgroundVisibility(.hidden)
+
+                ToolbarItem(placement: .topBarTrailing) {
+                    favoritesFilter
+                }
+            }
     }
-}
 
-// MARK: - Views
+    private var favoritesFilter: some View {
 
-extension BuildingsListView {
-    
+        Button {
+            showsFavorites.toggle()
+        } label: {
+            Label("My Favorites", systemImage: showsFavorites ? "bookmark.fill" : "bookmark")
+        }
+        .tint(showsFavorites ? .red : nil)
+        .accessibilityAddTraits(showsFavorites ? .isSelected : [])
+        .accessibilityValue(showsFavorites ? Text("On") : Text("Off"))
+        .accessibilityIdentifier("home.favorites.filter")
+    }
+
     @ViewBuilder
-    var content: some View {
-        
+    private var content: some View {
+
+        if showsFavorites && favorites.state == .loading {
+
+            ProgressView("Loading Favorites")
+                .accessibilityIdentifier("home.favorites.loading")
+        } else if showsFavorites && favorites.state == .unavailable {
+
+            ContentUnavailableView {
+                Label("Favorites Unavailable", systemImage: "icloud.slash")
+            } description: {
+                Text("Check your iCloud connection and try again.")
+            } actions: {
+
+                Button("Try Again") {
+                    Task { await favorites.fetch() }
+                }
+            }
+            .accessibilityIdentifier("home.favorites.unavailable")
+        } else {
+            feed
+        }
+    }
+
+    @ViewBuilder
+    private var feed: some View {
+
         switch buildingsViewModel.state {
-            
-        case let .success(buildings):
-            BuildingsListSuccessView(buildings: buildings)
-            
+
+        case .success(let buildings):
+            let visibleBuildings = showsFavorites ? buildings.filter { favorites.contains(id: $0.id) } : buildings
+            if showsFavorites && visibleBuildings.isEmpty {
+
+                ContentUnavailableView {
+                    Label("No Favorites", systemImage: "bookmark")
+                } description: {
+                    Text("Save buildings from their detail pages to see them here.")
+                } actions: {
+
+                    Button("Show All Buildings") {
+                        showsFavorites = false
+                    }
+                }
+                .accessibilityIdentifier("home.favorites.empty")
+            } else {
+
+                BuildingsListSuccessView(buildings: visibleBuildings)
+                    .refreshable {
+
+                        if showsFavorites {
+                            await favorites.fetch()
+                        }
+                        await buildingsViewModel.refresh()
+                    }
+            }
+
         case .loading:
             MIAActivityIndicator()
-            
+
         case .error(let error):
             GeometryReader { geometry in
 
@@ -58,12 +133,3 @@ extension BuildingsListView {
         }
     }
 }
-
-//struct MIAListView_Previews: PreviewProvider {
-//
-//    @ObservedObject var mia: BuildingsListViewModel
-//
-//    static var previews: some View {
-//        MIAListView(mia: mia)
-//    }
-//}

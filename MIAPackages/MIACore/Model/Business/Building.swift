@@ -9,7 +9,7 @@ import Foundation
 import MapKit
 
 public struct Building: Identifiable, Sendable {
-    
+
     public init(
         id: Int,
         name: String,
@@ -18,9 +18,10 @@ public struct Building: Identifiable, Sendable {
         country: String,
         feedImage: URL?,
         previewImage: URL?,
-        coordinate: CLLocationCoordinate2D
+        coordinate: CLLocationCoordinate2D,
+        architectIDs: [Int] = []
     ) {
-        
+
         self.id = id
         self.name = name
         self.yearOfConstruction = yearOfConstruction
@@ -29,6 +30,7 @@ public struct Building: Identifiable, Sendable {
         self.feedImage = feedImage
         self.previewImage = previewImage
         self.coordinate = coordinate
+        self.architectIDs = architectIDs
     }
 
     public let id: Int
@@ -39,6 +41,7 @@ public struct Building: Identifiable, Sendable {
     public let feedImage: URL?
     public let previewImage: URL?
     public let coordinate: CLLocationCoordinate2D
+    public let architectIDs: [Int]
 }
 
 extension Building: Hashable {

@@ -7,41 +7,38 @@
 
 import SwiftUI
 
-// MARK: - ContentView
-
 struct ContentView: View {
 
-    @EnvironmentObject var router: MIARouter
-    @EnvironmentObject var cloudKitBookmarksController: BookmarksViewModel
+    @EnvironmentObject
+    private var router: MIARouter
+
+    @State
+    private var searchText = ""
 
     var body: some View {
-        
+
         TabView(selection: $router.selectedTab) {
-            
-            ForEach(MIARouter.MainScreen.allCases) { tab in
-                
-                tab.rootView
-                    .toolbar(router.tabBarVisibility, for: .tabBar)
-                    .tag(tab as MIARouter.MainScreen)
-                    .tabItem { tab.label }
+
+            Tab("Home", systemImage: "house", value: .home) {
+                BuildingsHomeView()
+            }
+
+            Tab("Map", systemImage: "map", value: .map) {
+                MapHomeView()
+            }
+
+            Tab(value: .search, role: .search) {
+
+                NavigationStack(path: $router.searchPath) {
+
+                    CatalogSearchView(query: searchText)
+                        .navigationDestination(for: MIARouter.DetailsRoute.self) { destination in
+                            destination.view
+                        }
+                }
+                .searchable(text: $searchText, prompt: "Buildings, places, architects")
             }
         }
-        .onChange(of: router.buildingId, { _, deeplinkBuildingId in
-            
-            guard let deeplinkBuildingId else {
-                return
-            }
-            
-            router.showBuildingDetail(id: deeplinkBuildingId)
-        })
-    }
-}
-
-// MARK: - ContentView_Previews
-
-struct ContentView_Previews: PreviewProvider {
-    
-    static var previews: some View {
-        ContentView()
+        .tabViewSearchActivation(.searchTabSelection)
     }
 }

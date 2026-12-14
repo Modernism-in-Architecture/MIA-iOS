@@ -12,11 +12,12 @@ public struct MIAToolBarLogo: View {
     public init() {}
     
     public var body: some View {
-        
+
         Image("mia")
             .resizable()
             .scaledToFit()
             .frame(width: 36)
+            .accessibilityLabel("MIA")
     }
 }
 

@@ -2,181 +2,156 @@
 //  BookmarksViewModel.swift
 //  MIAapp
 //
-//  Created by Sören Kirchner on 06.08.22.
+//  Created by Sören Kirchner (privat) on 06.08.22.
 //
 
 import CloudKit
+import Combine
+import MIACore
+import OSLog
 
-struct BookmarkEntry: Hashable {
-    
-    let record: CKRecord
-    let bookmarkID: Int
-}
+@MainActor
+final class BookmarksViewModel: ObservableObject {
 
-class BookmarksViewModel: ObservableObject {
-    
+    enum State: Equatable {
+
+        case loading
+        case loaded
+        case unavailable
+    }
+
     @Published
-    private(set) var bookmarks: Set<BookmarkEntry> = []
-    
+    private(set) var state: State = .loading
+
     @Published
-    var isSignedIn: Bool = false
-    
-    @Published 
-    var error = ""
-    
-    let recordType = "bookmarks"
-    
+    private(set) var isUpdating = false
+
+    @Published
+    private var recordsByBuildingID: [Int: [CKRecord.ID]] = [:]
+
+    private let recordType = "bookmarks"
+    private let bookmarkIDKey = "bookmarkID"
+    private var isFetching = false
+
     init() {
-        
+
         #if DEBUG
         if TestLaunch.usesIsolatedServices {
 
-            isSignedIn = true
-            return
-        }
-        #endif
-
-        getStatus()
-        fetch()
-    }
-}
-
-// MARK: - Private Methods
-
-private extension BookmarksViewModel {
-    
-    func add(_ id: Int) {
-        
-        let newEntry: BookmarkEntry = BookmarkEntry(record: createRecord(for: id), bookmarkID: id)
-        save(newEntry)
-    }
-    
-    func remove(_ id: Int) {
-        
-        guard let entry = bookmarks.first(where: { $0.bookmarkID == id }) else { return }
-        delete(entry)
-    }
-    
-    func save(_ entry: BookmarkEntry) {
-        
-        bookmarks.insert(entry)
-        #if DEBUG
-        if TestLaunch.usesIsolatedServices { return }
-        #endif
-        CKContainer.default().privateCloudDatabase.save(entry.record) { record, error in
-            
-            guard record != nil else {
-                
-                DispatchQueue.main.async {
-                    self.bookmarks.remove(entry)
-                }
-                return
+            state = TestLaunch.favoritesState
+            for id in TestLaunch.favoriteIDs {
+                recordsByBuildingID[id] = [CKRecord.ID(recordName: String(id))]
             }
         }
-    }
-
-    func delete(_ entry: BookmarkEntry) {
-        
-        self.bookmarks.remove(entry)
-        #if DEBUG
-        if TestLaunch.usesIsolatedServices { return }
         #endif
-        CKContainer.default().privateCloudDatabase.delete(withRecordID: entry.record.recordID , completionHandler: { recordID, error in
-            
-            if recordID == nil {
-                
-                DispatchQueue.main.async {
-                    self.bookmarks.insert(entry)
-                }
-                return
-            }
-        })
     }
-    
-    func createRecord(for id: Int) -> CKRecord {
-        
-        let record = CKRecord(recordType: recordType)
-        record["bookmarkID"] = id
-        return record
-    }
-    
-    func getStatus() {
-        
-        CKContainer.default().accountStatus { status, error in
-            
-            DispatchQueue.main.async {
-                
-                switch status {
-                    
-                case .available:
-                    self.isSignedIn = true
-                    
-                case .couldNotDetermine,
-                     .restricted,
-                     .noAccount,
-                     .temporarilyUnavailable:
-                    self.isSignedIn = false
-                    self.error = "error"
-                    
-                @unknown default:
-                    self.isSignedIn = false
-                    self.error = "unknown status"
-                }
-            }
-        }
-    }
-}
 
-// MARK: - Public Methods
-
-extension BookmarksViewModel {
-    
-    func toggle(id: Int) {
-        
-        if contains(id: id) {
-            remove(id)
-        } else {
-            add(id)
-        }
-    }
-    
     func contains(id: Int) -> Bool {
-        return bookmarks.contains(where: { $0.bookmarkID == id })
+        recordsByBuildingID[id] != nil
     }
-    
-    func fetch() {
+
+    func fetch() async {
 
         #if DEBUG
         if TestLaunch.usesIsolatedServices { return }
         #endif
 
-        let predicate = NSPredicate(value: true)
-        let query = CKQuery(recordType: recordType, predicate: predicate)
-        let queryOperation = CKQueryOperation(query: query)
-        
-        var bookmarks: Set<BookmarkEntry> = []
-        
-        queryOperation.recordMatchedBlock = { recordID, result in
-            
-            switch result {
-                
-            case .success(let record):
-                guard let id = record["bookmarkID"] as? Int else { return }
-                bookmarks.insert(BookmarkEntry(record: record, bookmarkID: id))
-                
-            case .failure(let error):
-                print("recordMatchedBlock error: \(error)")
+        guard !isFetching, !isUpdating else { return }
+
+        let previousState = state
+        isFetching = true
+        state = .loading
+        defer { isFetching = false }
+
+        do {
+
+            let container = CKContainer.default()
+            guard try await container.accountStatus() == .available else {
+
+                try Task.checkCancellation()
+                recordsByBuildingID = [:]
+                state = .unavailable
+                return
+            }
+
+            let records = try await fetchRecords(in: container.privateCloudDatabase)
+            try Task.checkCancellation()
+            recordsByBuildingID = records
+            state = .loaded
+        } catch {
+
+            if Task.isCancelled {
+                state = previousState
+            } else {
+
+                recordsByBuildingID = [:]
+                state = .unavailable
+                Logger.general.error("Failed to load favorites: \(error)")
             }
         }
-        
-        queryOperation.queryResultBlock = { [weak self] result in
-            
-            print("result: \(result)")
-            DispatchQueue.main.async {
-                self?.bookmarks = bookmarks
+    }
+
+    func toggle(id: Int) async {
+
+        guard state == .loaded, !isUpdating else { return }
+
+        let previousIDs = recordsByBuildingID[id]
+        let record = previousIDs == nil ? makeRecord(for: id) : nil
+        recordsByBuildingID[id] = record.map { [$0.recordID] }
+
+        #if DEBUG
+        if TestLaunch.usesIsolatedServices { return }
+        #endif
+
+        isUpdating = true
+        defer { isUpdating = false }
+
+        do {
+
+            let database = CKContainer.default().privateCloudDatabase
+            if let record {
+                _ = try await database.save(record)
+            } else if let previousIDs {
+
+                let results = try await database.modifyRecords(saving: [], deleting: previousIDs)
+                for result in results.deleteResults.values {
+                    try result.get()
+                }
             }
+        } catch {
+
+            recordsByBuildingID[id] = previousIDs
+            state = .unavailable
+            Logger.general.error("Failed to update favorite: \(error)")
         }
-        
-        CKContainer.default().privateCloudDatabase.add(queryOperation)
+    }
+
+    private func fetchRecords(in database: CKDatabase) async throws -> [Int: [CKRecord.ID]] {
+
+        let query = CKQuery(recordType: recordType, predicate: NSPredicate(value: true))
+        var page = try await database.records(matching: query, desiredKeys: [bookmarkIDKey])
+        var records: [Int: [CKRecord.ID]] = [:]
+
+        while true {
+
+            try Task.checkCancellation()
+            for (recordID, result) in page.matchResults {
+
+                let record = try result.get()
+                if let id = record[bookmarkIDKey] as? Int {
+                    records[id, default: []].append(recordID)
+                }
+            }
+
+            guard let cursor = page.queryCursor else { return records }
+            page = try await database.records(continuingMatchFrom: cursor, desiredKeys: [bookmarkIDKey])
+        }
+    }
+
+    private func makeRecord(for id: Int) -> CKRecord {
+
+        let record = CKRecord(recordType: recordType)
+        record[bookmarkIDKey] = id
+        return record
     }
 }

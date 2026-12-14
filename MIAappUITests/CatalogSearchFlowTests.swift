@@ -1,0 +1,153 @@
+import XCTest
+
+final class CatalogSearchFlowTests: XCTestCase {
+
+    private let timeout: TimeInterval = 10
+
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    @MainActor
+    func testFindsBuildingsAndArchitectsByPlaceAndReturnsToResults() {
+
+        let app = launch()
+        let field = openSearch(in: app)
+        field.typeText("Dessau")
+
+        let building = result("catalog.search.building.42", in: app)
+        let architect = result("catalog.search.architect.7", in: app)
+        XCTAssertTrue(building.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertTrue(architect.exists)
+        attachScreenshot(of: app, named: "search-dessau")
+
+        building.tap()
+        XCTAssertTrue(app.staticTexts["building.detail.title"].waitForExistence(timeout: timeout))
+        back(from: app)
+
+        XCTAssertTrue(building.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertEqual(app.searchFields.firstMatch.value as? String, "Dessau")
+        XCTAssertTrue(architect.exists)
+    }
+
+    @MainActor
+    func testFindsCatalogedBuildingsFromAnArchitectNameAndClosesToMap() {
+
+        let app = launch()
+        let mapTab = app.buttons["Map"].firstMatch
+        XCTAssertTrue(mapTab.waitForExistence(timeout: timeout), app.debugDescription)
+        mapTab.tap()
+
+        let field = openSearch(in: app)
+        field.typeText("Walter Gropius")
+
+        let architect = result("catalog.search.architect.7", in: app)
+        let building = result("catalog.search.building.42", in: app)
+        XCTAssertTrue(architect.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertTrue(building.exists)
+        XCTAssertLessThan(architect.frame.minY, building.frame.minY)
+        attachScreenshot(of: app, named: "search-walter-gropius")
+
+        architect.tap()
+        let detail = app.scrollViews.staticTexts["Gropius, Walter"]
+        XCTAssertTrue(detail.waitForExistence(timeout: timeout), app.debugDescription)
+        back(from: app)
+
+        XCTAssertTrue(architect.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertEqual(app.searchFields.firstMatch.value as? String, "Walter Gropius")
+        let close = app.buttons["Close"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: timeout), app.debugDescription)
+        close.tap()
+        XCTAssertTrue(mapTab.waitForExistence(timeout: timeout))
+        let mapLogo = app.descendants(matching: .any)["map.header.logo"]
+        XCTAssertTrue(mapLogo.waitForExistence(timeout: timeout), app.debugDescription)
+    }
+
+    @MainActor
+    func testBuildingResultsRemainVisibleAcrossThumbnailStates() {
+
+        let app = launch(additionalArguments: ["--mia-test-catalog-thumbnails"])
+        openSearch(in: app).typeText("Dessau")
+
+        let loaded = result("catalog.search.building.42", in: app)
+        let missing = result("catalog.search.building.43", in: app)
+        let unavailable = result("catalog.search.building.44", in: app)
+        XCTAssertTrue(loaded.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertTrue(missing.exists)
+        XCTAssertTrue(unavailable.exists)
+        XCTAssertTrue(loaded.label.contains("Fixture House"))
+        XCTAssertTrue(missing.label.contains("Museum of Modern Architecture"))
+        XCTAssertTrue(unavailable.label.contains("Fixture Library"))
+        XCTAssertLessThan(loaded.frame.minY, missing.frame.minY)
+        XCTAssertLessThan(missing.frame.minY, unavailable.frame.minY)
+        attachScreenshot(of: app, named: "search-building-thumbnails")
+    }
+
+    @MainActor
+    func testLongBuildingResultWrapsAtAccessibilityTextSize() {
+
+        let app = launch(additionalArguments: [
+            "--mia-test-catalog-thumbnails",
+            "-UIPreferredContentSizeCategoryName",
+            "UICTContentSizeCategoryAccessibilityM"
+        ])
+        openSearch(in: app).typeText("Museum")
+
+        let building = result("catalog.search.building.43", in: app)
+        XCTAssertTrue(building.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertTrue(building.label.contains("Museum of Modern Architecture"))
+        XCTAssertTrue(building.label.contains("Dessau"))
+        XCTAssertGreaterThan(building.frame.height, 80)
+        attachScreenshot(of: app, named: "search-building-thumbnails-large-text")
+    }
+
+    @MainActor
+    private func launch(additionalArguments: [String] = []) -> XCUIApplication {
+
+        let app = XCUIApplication()
+        app.launchArguments = ["--mia-ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+            + additionalArguments
+        app.launch()
+        return app
+    }
+
+    @MainActor
+    private func openSearch(in app: XCUIApplication) -> XCUIElement {
+
+        XCTAssertFalse(app.searchFields.firstMatch.exists, app.debugDescription)
+        let search = app.buttons["Search"].firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: timeout), app.debugDescription)
+        search.tap()
+
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: timeout), app.debugDescription)
+        let keyboardIntroduction = app.buttons["Continue"].firstMatch
+        if keyboardIntroduction.exists {
+            keyboardIntroduction.tap()
+        }
+        return field
+    }
+
+    @MainActor
+    private func result(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    @MainActor
+    private func back(from app: XCUIApplication) {
+
+        let leadingEdge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.35))
+        let trailingPoint = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.35))
+        leadingEdge.press(forDuration: 0.05, thenDragTo: trailingPoint)
+    }
+
+    @MainActor
+    private func attachScreenshot(of app: XCUIApplication, named name: String) {
+
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}
