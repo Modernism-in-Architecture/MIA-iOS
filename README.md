@@ -1,10 +1,15 @@
 # MIAApp
 An iOS app for the Modernism in Architecture project.
 
+## Platform support
+
+The Discovery update requires iOS 27.0 or later on iPhone. iPhones running an
+earlier version of iOS cannot install the update.
+
 ## iOS tests
 
-Install Xcode 27.1, an iPhone simulator runtime suitable for the app's iOS 17.6
-deployment target, and `jq`. Select the full Xcode installation with
+Install Xcode 27.1, an iPhone simulator runtime running iOS 27.0 or later, and
+`jq` to test the Discovery update. Select the full Xcode installation with
 `xcode-select` or set `DEVELOPER_DIR` to its `Contents/Developer` directory.
 
 ```sh
@@ -15,8 +20,8 @@ scripts/test-ios.sh all
 
 The runner selects the newest installed compatible iOS runtime, boots a
 dedicated simulator, and runs each selected test once with parallel testing
-disabled. To require an exact installed runtime version, set
-`MIA_SIMULATOR_RUNTIME`. To use an existing iPhone simulator, pass its ID from
+disabled. To test specifically on iOS 27.0, set `MIA_SIMULATOR_RUNTIME=27.0`.
+To use an existing iPhone simulator, pass its ID from
 `xcrun simctl list devices available` as `MIA_SIMULATOR_ID`.
 
 For direct Xcode invocation, specify the destination and select the unit bundle:

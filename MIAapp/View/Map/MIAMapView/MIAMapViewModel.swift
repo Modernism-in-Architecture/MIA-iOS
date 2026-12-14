@@ -9,16 +9,13 @@ import SwiftUI
 import MapKit
 import MIACore
 
-class MIAMapViewModel: ObservableObject {
-    
+@MainActor
+final class MIAMapViewModel: ObservableObject {
+
     @Published
     var cameraPosition: MapCameraPosition = .userLocation(fallback: .leipzig)
-    
-//    func setCameraPosition(to location: CLLocationCoordinate2D) {
-//        cameraPosition = .camera(.init(centerCoordinate: location, distance: .defaultCameraDistance))
-//    }
-    
-    func setCameraPosition(to mapItem: MapItemProtocol) {
+
+    func setCameraPosition(to mapItem: any MapItemProtocol) {
         cameraPosition = .camera(.init(centerCoordinate: mapItem.coordinate, distance: .defaultCameraDistance))
     }
 }

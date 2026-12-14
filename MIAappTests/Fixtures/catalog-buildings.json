@@ -1,0 +1,45 @@
+{
+  "data": [
+    {
+      "id": 71,
+      "name": "Bauhaus Building",
+      "yearOfConstruction": "1926",
+      "city": "Dessau",
+      "country": "Germany",
+      "latitude": 51.8393,
+      "longitude": 12.2279,
+      "feedImage": "https://fixture.invalid/bauhaus-feed.png",
+      "previewImage": "https://fixture.invalid/bauhaus-preview.png",
+      "architects": [
+        {"id": 12, "firstName": "Walter", "lastName": "Gropius"},
+        {"id": 8},
+        {"id": 12, "firstName": "Walter", "lastName": "Gropius"},
+        {"id": "invalid"},
+        {"firstName": "Missing", "lastName": "ID"},
+        null
+      ]
+    },
+    {
+      "id": 72,
+      "name": "Catalog House",
+      "yearOfConstruction": "1929",
+      "city": "Berlin",
+      "country": "Germany",
+      "latitude": 52.52,
+      "longitude": 13.405,
+      "feedImage": "https://fixture.invalid/house-feed.png",
+      "previewImage": null,
+      "architects": null
+    },
+    {
+      "id": 73,
+      "name": "Catalog Library",
+      "yearOfConstruction": "1931",
+      "city": "Berlin",
+      "country": "Germany",
+      "latitude": 52.51,
+      "longitude": 13.41,
+      "feedImage": "https://fixture.invalid/library-feed.png"
+    }
+  ]
+}

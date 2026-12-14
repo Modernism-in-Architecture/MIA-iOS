@@ -116,7 +116,7 @@ final class BuildingFetchingTests: XCTestCase {
         defer { session.finishTasksAndInvalidate() }
         let fetcher = RemoteBuildingFetcher(session: session)
         let buildings = try await fetcher.getBuildings()
-        XCTAssertEqual(buildings.map(\.id), [42])
+        XCTAssertEqual(buildings.map(\.id), [42, 43])
 
         let detail = try await fetcher.getBuildingDetail(for: 42)
         XCTAssertEqual(detail.name, "Fixture House")

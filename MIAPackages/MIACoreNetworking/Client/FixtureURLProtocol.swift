@@ -57,19 +57,39 @@ final class FixtureURLProtocol: URLProtocol {
                     return !failed
                 }
             return (shouldFail ? 503 : 200, "application/json", Data((shouldFail ? "{}" : buildings).utf8))
+
         case ("modernism-in-architecture.org", "/api/v1/buildings/42"):
             return (200, "application/json", Data(buildingDetail.utf8))
+
         case ("modernism-in-architecture.org", "/api/v1/architects"):
-            return (200, "application/json", Data(#"{"data":[]}"#.utf8))
+            return (200, "application/json", Data(architects.utf8))
+
+        case ("modernism-in-architecture.org", "/api/v1/architects/7"):
+            return (200, "application/json", Data(architectDetail.utf8))
+
         case ("fixture.invalid", "/house.png"):
             guard let image = Data(base64Encoded: imageBase64) else { return nil }
             return (200, "image/png", image)
+
+        case ("fixture.invalid", "/catalog-preview.png"):
+            guard let image = Data(base64Encoded: imageBase64) else { return nil }
+            return (200, "image/png", image)
+
+        case ("fixture.invalid", "/unavailable-preview.png"):
+            return (404, "text/plain", Data())
+
         default:
             return nil
         }
     }
 
-    private static let buildings = """
+    private static let buildings = {
+
+        let testsThumbnails = ProcessInfo.processInfo.arguments.contains("--mia-test-catalog-thumbnails")
+        let previewPath = testsThumbnails ? "catalog-preview.png" : "house.png"
+        let otherBuildings = testsThumbnails ? thumbnailBuildings : fixtureLibrary
+
+        return """
     {
       "data": [
         {
@@ -78,12 +98,53 @@ final class FixtureURLProtocol: URLProtocol {
           "yearOfConstruction": "1929",
           "city": "Dessau",
           "country": "Germany",
+          "architects": [{"id": 7, "firstName": "Walter", "lastName": "Gropius"}],
           "latitude": 51.84,
           "longitude": 12.23,
           "feedImage": "https://fixture.invalid/house.png",
+          "previewImage": "https://fixture.invalid/\(previewPath)"
+        },
+        \(otherBuildings)
+      ]
+    }
+    """
+    }()
+
+    private static let fixtureLibrary = """
+        {
+          "id": 43,
+          "name": "Fixture Library",
+          "yearOfConstruction": "1931",
+          "city": "Berlin",
+          "country": "Germany",
+          "latitude": 52.52,
+          "longitude": 13.40,
+          "feedImage": "https://fixture.invalid/house.png",
           "previewImage": "https://fixture.invalid/house.png"
         }
-      ]
+    """
+
+    private static let thumbnailBuildings = """
+    {
+      "id": 43,
+      "name": "Fixture House with a Long Name for the Museum of Modern Architecture",
+      "yearOfConstruction": "1931",
+      "city": "Dessau",
+      "country": "Germany",
+      "latitude": 51.85,
+      "longitude": 12.24,
+      "feedImage": "https://fixture.invalid/house.png"
+    },
+    {
+      "id": 44,
+      "name": "Fixture Library",
+      "yearOfConstruction": "1932",
+      "city": "Dessau",
+      "country": "Germany",
+      "latitude": 51.86,
+      "longitude": 12.25,
+      "feedImage": "https://fixture.invalid/house.png",
+      "previewImage": "https://fixture.invalid/unavailable-preview.png"
     }
     """
 
@@ -114,6 +175,30 @@ final class FixtureURLProtocol: URLProtocol {
         "directions": "",
         "architects": [],
         "absoluteURL": "https://fixture.invalid/buildings/42"
+      }
+    }
+    """
+
+    private static let architects = """
+    {"data": [{"id": 7, "firstName": "Walter", "lastName": "Gropius"}]}
+    """
+
+    private static let architectDetail = """
+    {
+      "data": {
+        "id": 7,
+        "firstName": "Walter",
+        "lastName": "Gropius",
+        "birthDay": null,
+        "birthPlace": "",
+        "birthCountry": "",
+        "deathDay": null,
+        "deathPlace": "",
+        "deathCountry": "",
+        "description": "",
+        "descriptionMarkdown": "",
+        "relatedBuildings": [],
+        "absoluteURL": "https://fixture.invalid/architects/7"
       }
     }
     """

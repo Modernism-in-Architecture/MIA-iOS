@@ -38,7 +38,7 @@ struct BuildingDetailSuccessView: View {
 // MARK: - Body
 
 private extension BuildingDetailSuccessView {
-    
+
     var content: some View {
         
         ScrollView {
@@ -130,28 +130,25 @@ private extension BuildingDetailSuccessView {
     }
     
     var locationDetail: some View {
-        
-        ZStack {
-            
-            BuildingDetailMapView(mapItem: buildingDetail)
-                .frame(height: 250)
-                .mask(RoundedRectangle(cornerRadius: 10))
-                .padding(.top, 5)
-                .allowsHitTesting(false) // No Interaction
-            Color.clear
-                .contentShape(Rectangle())
-                .onTapGesture(perform: showItemOnMap)
-        }
-    }
-}
 
-private extension BuildingDetailSuccessView {
-    
-    func showItemOnMap() {
-        
-        mapViewModel.setCameraPosition(to: buildingDetail)
-        router.toRoot()
-        router.showMap(with: buildingDetail)
+        Button {
+            router.showMap(with: buildingDetail)
+        } label: {
+
+            VStack(alignment: .leading) {
+
+                BuildingDetailMapView(mapItem: buildingDetail)
+                    .frame(height: 250)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+
+                Label("Show on Map", systemImage: "map")
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("building.showOnMap")
     }
 }
 

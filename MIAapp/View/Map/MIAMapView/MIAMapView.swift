@@ -7,36 +7,65 @@
 
 import SwiftUI
 import MIACoreUI
+import UIKit
 
 struct MIAMapView: View {
-    
+
+    @Environment(\.horizontalSizeClass)
+    private var horizontalSizeClass
+
     @EnvironmentObject
-    var buildingsViewModel: BuildingsListViewModel
-    
-    @EnvironmentObject
-    var router: MIARouter
+    private var buildingsViewModel: BuildingsListViewModel
+
+    private var usesCompactMapLayout: Bool {
+        UIDevice.current.userInterfaceIdiom == .phone && horizontalSizeClass == .compact
+    }
 
     var body: some View {
+
         content
+            .safeAreaInset(edge: .top, alignment: .leading, spacing: 0) {
+
+                if usesCompactMapLayout {
+
+                    logo
+                        .frame(minHeight: 44)
+                        .padding(.leading, 20)
+                        .allowsHitTesting(false)
+                }
+            }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarVisibility(usesCompactMapLayout ? .hidden : .automatic, for: .navigationBar)
+            .toolbar {
+
+                if !usesCompactMapLayout {
+
+                    ToolbarItem(placement: .topBarLeading) {
+                        logo
+                    }
+                    .sharedBackgroundVisibility(.hidden)
+                }
+            }
     }
-}
 
-// MARK: - Views
+    private var logo: some View {
 
-extension MIAMapView {
-    
+        MIAToolBarLogo()
+            .accessibilityIdentifier("map.header.logo")
+    }
+
     @ViewBuilder
-    var content: some View {
-        
+    private var content: some View {
+
         switch buildingsViewModel.state {
-            
-        case let .success(buildings):
-            MIAMapSuccessView(buildings: buildings)
-            
+
+        case .success(let buildings):
+            MIAMapSuccessView(buildings: buildings, usesCompactMapLayout: usesCompactMapLayout)
+
         case .loading:
             MIAActivityIndicator()
-            
-        case let .error(error):
+
+        case .error(let error):
             MIAErrorView(error: error)
         }
     }
