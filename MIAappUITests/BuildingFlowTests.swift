@@ -56,6 +56,80 @@ final class BuildingFlowTests: XCTestCase {
     }
 
     @MainActor
+    func testHomeCardModeDefaultsToPhotoAndPersistsClassicAfterRelaunch() {
+
+        let app = launch(environment: ["MIA_TEST_FAVORITE_IDS": "42"])
+        let photoLocation = app.staticTexts["buildings.location.textOnPhoto.42"]
+        let classicLocation = app.staticTexts["buildings.location.classic.42"]
+        let otherBuilding = app.staticTexts["buildings.row.43"]
+
+        XCTAssertTrue(photoLocation.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertEqual(photoLocation.label, "Dessau, Germany")
+        XCTAssertFalse(classicLocation.exists)
+        XCTAssertTrue(otherBuilding.exists)
+        attachScreenshot(of: app, named: "home-photo-cards")
+
+        app.buttons["home.favorites.filter"].tap()
+        XCTAssertFalse(otherBuilding.exists)
+
+        chooseHomeCardSetting("Image & Text", in: app)
+        XCTAssertTrue(classicLocation.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertEqual(classicLocation.label, "Dessau, Germany")
+        XCTAssertFalse(photoLocation.exists)
+        XCTAssertFalse(otherBuilding.exists)
+        attachScreenshot(of: app, named: "home-classic-cards")
+
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(classicLocation.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertFalse(photoLocation.exists)
+
+        chooseHomeCardSetting("Photo Focus", in: app)
+        XCTAssertTrue(photoLocation.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertFalse(classicLocation.exists)
+        buildingRow(in: app).tap()
+        assertFixtureDetail(in: app)
+    }
+
+    @MainActor
+    func testHomeCardTitleTypefaceCanBeComparedOnTheSameBuilding() {
+
+        let app = launch()
+        let building = buildingRow(in: app)
+        XCTAssertTrue(building.waitForExistence(timeout: timeout))
+        let defaultWidth = building.frame.width
+        attachScreenshot(of: app, named: "home-title-jost")
+
+        chooseHomeCardSetting("System", in: app)
+        XCTAssertEqual(building.label, "Fixture House")
+        XCTAssertNotEqual(building.frame.width, defaultWidth, accuracy: 0.5)
+        attachScreenshot(of: app, named: "home-title-system")
+
+        chooseHomeCardSetting("NeverMind Bauhaus", in: app)
+        XCTAssertEqual(building.label, "Fixture House")
+        XCTAssertNotEqual(building.frame.width, defaultWidth, accuracy: 0.5)
+        attachScreenshot(of: app, named: "home-title-bauhaus")
+
+        chooseHomeCardSetting("Jost Medium", in: app)
+        XCTAssertEqual(building.frame.width, defaultWidth, accuracy: 0.5)
+    }
+
+    @MainActor
+    func testWrappedHomeTitleHasSpaceBeforeItsLocation() {
+
+        let app = launch(additionalArguments: ["--mia-test-catalog-thumbnails"])
+        let title = app.staticTexts["buildings.row.43"]
+        let location = app.staticTexts["buildings.location.textOnPhoto.43"]
+        XCTAssertTrue(buildingRow(in: app).waitForExistence(timeout: timeout))
+        app.swipeUp()
+        XCTAssertTrue(title.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertTrue(location.exists)
+        XCTAssertGreaterThan(title.frame.height, 30)
+        XCTAssertGreaterThanOrEqual(location.frame.minY - title.frame.maxY, 7)
+        attachScreenshot(of: app, named: "home-wrapped-title-spacing")
+    }
+
+    @MainActor
     func testShowOnMapFocusesBuildingAndBackPreservesPannedViewport() {
 
         let app = launch()
@@ -202,6 +276,23 @@ final class BuildingFlowTests: XCTestCase {
     }
 
     @MainActor
+    private func chooseHomeCardSetting(_ label: String, in app: XCUIApplication) {
+
+        let settings = app.buttons["home.settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertEqual(settings.label, "Settings")
+        settings.tap()
+
+        let done = app.buttons["home.settings.done"]
+        XCTAssertTrue(done.waitForExistence(timeout: timeout), app.debugDescription)
+        let button = app.buttons[label]
+        let option = button.exists ? button : app.staticTexts[label]
+        XCTAssertTrue(option.waitForExistence(timeout: timeout), app.debugDescription)
+        option.tap()
+        done.tap()
+    }
+
+    @MainActor
     private func mapHeader(in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any)["map.header.logo"]
     }
@@ -246,15 +337,19 @@ final class BuildingFlowTests: XCTestCase {
     @MainActor
     private func launch(
         failFirstRequest: Bool = false,
-        environment: [String: String] = [:]
+        environment: [String: String] = [:],
+        additionalArguments: [String] = []
     ) -> XCUIApplication {
 
         let app = XCUIApplication()
         app.launchArguments = ["--mia-ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+            + additionalArguments
         if failFirstRequest {
             app.launchArguments.append("--mia-fail-first-buildings")
         }
-        app.launchEnvironment = environment
+        app.launchEnvironment = environment.merging([
+            "MIA_TEST_HOME_CARD_DEFAULTS_SUITE": "mia.ui-tests.home-cards.\(UUID().uuidString)"
+        ]) { current, _ in current }
         app.launch()
         return app
     }

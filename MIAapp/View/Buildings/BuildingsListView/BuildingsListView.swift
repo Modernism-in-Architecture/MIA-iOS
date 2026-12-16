@@ -19,6 +19,15 @@ struct BuildingsListView: View {
     @State
     private var showsFavorites = false
 
+    @State
+    private var showsSettings = false
+
+    @AppStorage("homeBuildingCardDisplayMode", store: BuildingsListView.settingsStore)
+    private var displayMode: HomeBuildingCardDisplayMode = .textOnPhoto
+
+    @AppStorage("homeBuildingTitleTypeface", store: BuildingsListView.settingsStore)
+    private var titleTypeface: HomeBuildingTitleTypeface = .jost
+
     var body: some View {
 
         content
@@ -35,7 +44,26 @@ struct BuildingsListView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     favoritesFilter
                 }
+
+                ToolbarSpacer(.fixed, placement: .topBarTrailing)
+
+                ToolbarItem(placement: .topBarTrailing) {
+                    settingsButton
+                }
             }
+            .sheet(isPresented: $showsSettings) {
+                HomeBuildingCardSettingsView(displayMode: $displayMode, titleTypeface: $titleTypeface)
+            }
+    }
+
+    private var settingsButton: some View {
+
+        Button {
+            showsSettings = true
+        } label: {
+            Label("Settings", systemImage: "gearshape")
+        }
+        .accessibilityIdentifier("home.settings")
     }
 
     private var favoritesFilter: some View {
@@ -98,7 +126,11 @@ struct BuildingsListView: View {
                 .accessibilityIdentifier("home.favorites.empty")
             } else {
 
-                BuildingsListSuccessView(buildings: visibleBuildings)
+                BuildingsListSuccessView(
+                    buildings: visibleBuildings,
+                    displayMode: displayMode,
+                    titleTypeface: titleTypeface
+                )
                     .refreshable {
 
                         if showsFavorites {
@@ -131,5 +163,17 @@ struct BuildingsListView: View {
                 .accessibilityIdentifier("buildings.error.list")
             }
         }
+    }
+
+    private static var settingsStore: UserDefaults? {
+
+        #if DEBUG
+        if TestLaunch.isUITesting,
+           let suiteName = ProcessInfo.processInfo.environment["MIA_TEST_HOME_CARD_DEFAULTS_SUITE"] {
+            return UserDefaults(suiteName: suiteName)
+        }
+        #endif
+
+        return nil
     }
 }
