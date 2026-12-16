@@ -11,24 +11,31 @@ import MIACore
 struct BuildingsListSuccessView: View {
 
     let buildings: [Building]
+    let displayMode: HomeBuildingCardDisplayMode
 
     private let columns = [GridItem(.adaptive(minimum: 300, maximum: 400))]
+    private let feedInset: CGFloat = 16
+    private let cardSpacing: CGFloat = 20
 
     var body: some View {
 
         ScrollView {
 
-            LazyVGrid(columns: columns, alignment: .leading, spacing: 20) {
+            LazyVGrid(columns: columns, alignment: .leading, spacing: cardSpacing) {
 
                 ForEach(buildings) { building in
 
                     NavigationLink(value: MIARouter.DetailsRoute.building(id: building.id)) {
-                        BuildingsListCellView(building: building, searchText: "")
+                        BuildingsListCellView(
+                            building: building,
+                            searchText: "",
+                            displayMode: displayMode
+                        )
                     }
                     .buttonStyle(.plain)
                 }
             }
-            .padding()
+            .padding(feedInset)
         }
     }
 }

@@ -10,74 +10,111 @@ import MIACore
 import MIACoreUI
 
 struct BuildingsListCellView: View {
-    
-    @EnvironmentObject 
-    var cloudKitBookmarksController: BookmarksViewModel
-    
+
+    @EnvironmentObject
+    private var cloudKitBookmarksController: BookmarksViewModel
+
     let building: Building
     let searchText: String
-    
+    var displayMode: HomeBuildingCardDisplayMode = .classic
+
+    private let photoCardAspectRatio: CGFloat = 1.05
+    private let cardCornerRadius: CGFloat = 10
+    private let glassCornerRadius: CGFloat = 16
+    private let glassCaptionInset: CGFloat = 12
+    private let classicCaptionPadding: CGFloat = 16
+
     var body: some View {
-//        NavigationLink(destination: BuildingDetailView(building: building)) {
-            if searchText.isEmpty {
-                
-                VStack(alignment: .leading, spacing: 0) {
-                    
-                    ZStack(alignment: .top) {
-                        
-                        MIAAsyncHeaderImage(url: building.feedImage, background: .background)
-                        bookmark
-                    }
-                    caption
-                    .padding()
+
+        if !searchText.isEmpty {
+            caption(titleFont: nil, lineLimit: 1)
+        } else {
+
+            Group {
+
+                switch displayMode {
+
+                case .textOnPhoto:
+                    photoCard
+
+                case .classic:
+                    classicCard
                 }
-                .background(Color.cellBackground)
-                .mask(RoundedRectangle(cornerRadius: 10))
-                .shadow(color: .shadow, radius: 3, x: 2, y: 2)
-            } else {
-                caption
             }
-//        }
-//        .buttonStyle(.plain)
+            .clipShape(.rect(cornerRadius: cardCornerRadius))
+            .contentShape(.rect(cornerRadius: cardCornerRadius))
+            .shadow(color: .shadow, radius: 3, x: 2, y: 2)
+        }
     }
-    
-    var caption: some View {
-        
+
+    private var photoCard: some View {
+
+        ZStack(alignment: .bottomLeading) {
+
+            Color.clear
+                .aspectRatio(photoCardAspectRatio, contentMode: .fit)
+                .accessibilityHidden(true)
+
+            caption(titleFont: .headline, lineLimit: nil)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(glassCaptionInset)
+                .glassEffect(.regular, in: .rect(cornerRadius: glassCornerRadius))
+                .padding(glassCaptionInset)
+        }
+        .background {
+
+            MIAAsyncImageView(building.feedImage, background: .background)
+                .clipped()
+                .accessibilityHidden(true)
+        }
+        .overlay(alignment: .top) {
+            bookmark
+        }
+    }
+
+    private var classicCard: some View {
+
+        VStack(alignment: .leading, spacing: 0) {
+
+            MIAAsyncHeaderImage(url: building.feedImage, background: .background)
+                .overlay(alignment: .top) {
+                    bookmark
+                }
+
+            caption(titleFont: nil, lineLimit: 1)
+                .padding(classicCaptionPadding)
+        }
+        .background(Color.cellBackground)
+    }
+
+    private func caption(titleFont: Font?, lineLimit: Int?) -> some View {
+
         VStack(alignment: .leading) {
-            
+
             Text(building.name)
-                .lineLimit(1)
+                .font(titleFont)
                 .accessibilityIdentifier("buildings.row.\(building.id)")
             Text("\(building.city), \(building.country)")
                 .font(.caption)
-                .lineLimit(1)
+                .accessibilityIdentifier("buildings.location.\(displayMode.rawValue).\(building.id)")
         }
+        .lineLimit(lineLimit)
     }
-    
-    var bookmark: some View {
-        
+
+    private var bookmark: some View {
+
         HStack {
-            
+
             Spacer()
-            if isBookmarked {
-                
+            if cloudKitBookmarksController.contains(id: building.id) {
+
                 Image(systemName: "bookmark.fill")
                     .font(.title)
-                    .foregroundColor(.red)
+                    .foregroundStyle(.red)
                     .padding(.trailing, 20)
                     .offset(y: -3)
                     .shadow(color: .bookmarkShadow, radius: 2, x: 1, y: 1)
             }
         }
     }
-    
-    var isBookmarked: Bool {
-        cloudKitBookmarksController.contains(id: building.id)
-    }
 }
-
-//struct MIAListCellView_Previews: PreviewProvider {
-//    static var previews: some View {
-//        BuildingsListCellView(item: .example())
-//    }
-//}

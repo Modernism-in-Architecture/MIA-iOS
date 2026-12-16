@@ -98,7 +98,7 @@ struct BuildingsListView: View {
                 .accessibilityIdentifier("home.favorites.empty")
             } else {
 
-                BuildingsListSuccessView(buildings: visibleBuildings)
+                BuildingsListSuccessView(buildings: visibleBuildings, displayMode: .textOnPhoto)
                     .refreshable {
 
                         if showsFavorites {
