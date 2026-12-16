@@ -92,6 +92,44 @@ final class BuildingFlowTests: XCTestCase {
     }
 
     @MainActor
+    func testHomeCardTitleTypefaceCanBeComparedOnTheSameBuilding() {
+
+        let app = launch()
+        let building = buildingRow(in: app)
+        XCTAssertTrue(building.waitForExistence(timeout: timeout))
+        let defaultWidth = building.frame.width
+        attachScreenshot(of: app, named: "home-title-jost")
+
+        chooseHomeCardSetting("System", in: app)
+        XCTAssertEqual(building.label, "Fixture House")
+        XCTAssertNotEqual(building.frame.width, defaultWidth, accuracy: 0.5)
+        attachScreenshot(of: app, named: "home-title-system")
+
+        chooseHomeCardSetting("NeverMind Bauhaus", in: app)
+        XCTAssertEqual(building.label, "Fixture House")
+        XCTAssertNotEqual(building.frame.width, defaultWidth, accuracy: 0.5)
+        attachScreenshot(of: app, named: "home-title-bauhaus")
+
+        chooseHomeCardSetting("Jost Medium", in: app)
+        XCTAssertEqual(building.frame.width, defaultWidth, accuracy: 0.5)
+    }
+
+    @MainActor
+    func testWrappedHomeTitleHasSpaceBeforeItsLocation() {
+
+        let app = launch(additionalArguments: ["--mia-test-catalog-thumbnails"])
+        let title = app.staticTexts["buildings.row.43"]
+        let location = app.staticTexts["buildings.location.textOnPhoto.43"]
+        XCTAssertTrue(buildingRow(in: app).waitForExistence(timeout: timeout))
+        app.swipeUp()
+        XCTAssertTrue(title.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertTrue(location.exists)
+        XCTAssertGreaterThan(title.frame.height, 30)
+        XCTAssertGreaterThanOrEqual(location.frame.minY - title.frame.maxY, 7)
+        attachScreenshot(of: app, named: "home-wrapped-title-spacing")
+    }
+
+    @MainActor
     func testShowOnMapFocusesBuildingAndBackPreservesPannedViewport() {
 
         let app = launch()
@@ -299,11 +337,13 @@ final class BuildingFlowTests: XCTestCase {
     @MainActor
     private func launch(
         failFirstRequest: Bool = false,
-        environment: [String: String] = [:]
+        environment: [String: String] = [:],
+        additionalArguments: [String] = []
     ) -> XCUIApplication {
 
         let app = XCUIApplication()
         app.launchArguments = ["--mia-ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+            + additionalArguments
         if failFirstRequest {
             app.launchArguments.append("--mia-fail-first-buildings")
         }

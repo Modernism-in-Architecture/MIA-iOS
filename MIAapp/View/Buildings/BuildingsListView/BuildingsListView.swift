@@ -25,6 +25,9 @@ struct BuildingsListView: View {
     @AppStorage("homeBuildingCardDisplayMode", store: BuildingsListView.settingsStore)
     private var displayMode: HomeBuildingCardDisplayMode = .textOnPhoto
 
+    @AppStorage("homeBuildingTitleTypeface", store: BuildingsListView.settingsStore)
+    private var titleTypeface: HomeBuildingTitleTypeface = .jost
+
     var body: some View {
 
         content
@@ -49,7 +52,7 @@ struct BuildingsListView: View {
                 }
             }
             .sheet(isPresented: $showsSettings) {
-                HomeBuildingCardSettingsView(displayMode: $displayMode)
+                HomeBuildingCardSettingsView(displayMode: $displayMode, titleTypeface: $titleTypeface)
             }
     }
 
@@ -125,7 +128,8 @@ struct BuildingsListView: View {
 
                 BuildingsListSuccessView(
                     buildings: visibleBuildings,
-                    displayMode: displayMode
+                    displayMode: displayMode,
+                    titleTypeface: titleTypeface
                 )
                     .refreshable {
 

@@ -12,6 +12,7 @@ struct BuildingsListSuccessView: View {
 
     let buildings: [Building]
     let displayMode: HomeBuildingCardDisplayMode
+    let titleTypeface: HomeBuildingTitleTypeface
 
     private let columns = [GridItem(.adaptive(minimum: 300, maximum: 400))]
     private let feedInset: CGFloat = 16
@@ -29,7 +30,8 @@ struct BuildingsListSuccessView: View {
                         BuildingsListCellView(
                             building: building,
                             searchText: "",
-                            displayMode: displayMode
+                            displayMode: displayMode,
+                            titleTypeface: titleTypeface
                         )
                     }
                     .buttonStyle(.plain)

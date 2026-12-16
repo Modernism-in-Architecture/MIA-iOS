@@ -14,9 +14,13 @@ struct BuildingsListCellView: View {
     @EnvironmentObject
     private var cloudKitBookmarksController: BookmarksViewModel
 
+    @ScaledMetric(relativeTo: .caption)
+    private var photoCaptionSpacing: CGFloat = 8
+
     let building: Building
     let searchText: String
     var displayMode: HomeBuildingCardDisplayMode = .classic
+    var titleTypeface: HomeBuildingTitleTypeface = .system
 
     private let photoCardAspectRatio: CGFloat = 1.05
     private let cardCornerRadius: CGFloat = 10
@@ -55,7 +59,11 @@ struct BuildingsListCellView: View {
                 .aspectRatio(photoCardAspectRatio, contentMode: .fit)
                 .accessibilityHidden(true)
 
-            caption(titleFont: .headline, lineLimit: nil)
+            caption(
+                titleFont: titleTypeface.font(relativeTo: .headline, systemFont: .headline),
+                lineLimit: nil,
+                spacing: photoCaptionSpacing
+            )
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(glassCaptionInset)
                 .glassEffect(.regular, in: .rect(cornerRadius: glassCornerRadius))
@@ -81,15 +89,15 @@ struct BuildingsListCellView: View {
                     bookmark
                 }
 
-            caption(titleFont: nil, lineLimit: 1)
+            caption(titleFont: titleTypeface.font(relativeTo: .body, systemFont: .body), lineLimit: 1)
                 .padding(classicCaptionPadding)
         }
         .background(Color.cellBackground)
     }
 
-    private func caption(titleFont: Font?, lineLimit: Int?) -> some View {
+    private func caption(titleFont: Font?, lineLimit: Int?, spacing: CGFloat? = nil) -> some View {
 
-        VStack(alignment: .leading) {
+        VStack(alignment: .leading, spacing: spacing) {
 
             Text(building.name)
                 .font(titleFont)

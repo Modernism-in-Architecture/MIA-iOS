@@ -6,5 +6,10 @@
 	<string>${API_TOKEN}</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Jost-500-Medium.ttf</string>
+		<string>NeverMindBauhaus-Medium.ttf</string>
+	</array>
 </dict>
 </plist>

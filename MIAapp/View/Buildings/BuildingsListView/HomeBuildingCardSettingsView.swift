@@ -5,6 +5,9 @@ struct HomeBuildingCardSettingsView: View {
     @Binding
     var displayMode: HomeBuildingCardDisplayMode
 
+    @Binding
+    var titleTypeface: HomeBuildingTitleTypeface
+
     @Environment(\.dismiss)
     private var dismiss
 
@@ -20,6 +23,17 @@ struct HomeBuildingCardSettingsView: View {
                         .tag(HomeBuildingCardDisplayMode.textOnPhoto)
                     Text("Image & Text")
                         .tag(HomeBuildingCardDisplayMode.classic)
+                }
+                .pickerStyle(.inline)
+
+                Picker("Title Typeface", selection: $titleTypeface) {
+
+                    Text("System")
+                        .tag(HomeBuildingTitleTypeface.system)
+                    Text("Jost Medium")
+                        .tag(HomeBuildingTitleTypeface.jost)
+                    Text("NeverMind Bauhaus")
+                        .tag(HomeBuildingTitleTypeface.bauhaus)
                 }
                 .pickerStyle(.inline)
             }
