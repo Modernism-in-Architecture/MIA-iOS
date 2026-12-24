@@ -23,6 +23,7 @@ final class CatalogSearchFlowTests: XCTestCase {
 
         building.tap()
         XCTAssertTrue(app.staticTexts["building.detail.title"].waitForExistence(timeout: timeout))
+        attachScreenshot(of: app, named: "surface-building-light")
         back(from: app)
 
         XCTAssertTrue(building.waitForExistence(timeout: timeout), app.debugDescription)
@@ -51,6 +52,7 @@ final class CatalogSearchFlowTests: XCTestCase {
         architect.tap()
         let detail = app.scrollViews.staticTexts["Gropius, Walter"]
         XCTAssertTrue(detail.waitForExistence(timeout: timeout), app.debugDescription)
+        attachScreenshot(of: app, named: "surface-architect-light")
         back(from: app)
 
         XCTAssertTrue(architect.waitForExistence(timeout: timeout), app.debugDescription)
@@ -61,6 +63,47 @@ final class CatalogSearchFlowTests: XCTestCase {
         XCTAssertTrue(mapTab.waitForExistence(timeout: timeout))
         let mapLogo = app.descendants(matching: .any)["map.header.logo"]
         XCTAssertTrue(mapLogo.waitForExistence(timeout: timeout), app.debugDescription)
+    }
+
+    @MainActor
+    func testCatalogAndDetailsRemainAccessibleInDarkAppearance() {
+
+        let app = launch(additionalArguments: ["-appAppearance", "dark"])
+        openSearch(in: app).typeText("Dessau")
+        let building = result("catalog.search.building.42", in: app)
+        let architect = result("catalog.search.architect.7", in: app)
+        XCTAssertTrue(building.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertTrue(architect.exists)
+        attachScreenshot(of: app, named: "surface-search-dark")
+
+        building.tap()
+        XCTAssertTrue(app.staticTexts["building.detail.title"].waitForExistence(timeout: timeout))
+        attachScreenshot(of: app, named: "surface-building-dark")
+        back(from: app)
+
+        XCTAssertTrue(architect.waitForExistence(timeout: timeout), app.debugDescription)
+        architect.tap()
+        XCTAssertTrue(app.scrollViews.staticTexts["Gropius, Walter"].waitForExistence(timeout: timeout))
+        attachScreenshot(of: app, named: "surface-architect-dark")
+    }
+
+    @MainActor
+    func testSearchConveysEmptyAndUnavailableCatalogStates() {
+
+        let app = launch(additionalArguments: ["--mia-fail-first-buildings"])
+        XCTAssertTrue(app.staticTexts["Network Error"].waitForExistence(timeout: timeout))
+        let field = openSearch(in: app)
+        XCTAssertTrue(app.staticTexts["Search the catalog"].waitForExistence(timeout: timeout))
+        attachScreenshot(of: app, named: "surface-search-empty-query")
+
+        field.typeText("zzzz")
+        let retry = app.buttons["Retry loading buildings"]
+        XCTAssertTrue(retry.waitForExistence(timeout: timeout))
+        attachScreenshot(of: app, named: "surface-search-retry")
+        retry.tap()
+        let noResults = app.descendants(matching: .any)["catalog.search.no-results"].firstMatch
+        XCTAssertTrue(noResults.waitForExistence(timeout: timeout), app.debugDescription)
+        attachScreenshot(of: app, named: "surface-search-no-results")
     }
 
     @MainActor

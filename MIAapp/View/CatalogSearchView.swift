@@ -30,7 +30,9 @@ struct CatalogSearchView: View {
                     description: Text("Enter a building, place, or architect.")
                 )
             } else if results.isComplete && results.buildings.isEmpty && results.architects.isEmpty {
+
                 ContentUnavailableView.search(text: query)
+                    .accessibilityIdentifier("catalog.search.no-results")
             } else {
 
                 List {
@@ -49,9 +51,12 @@ struct CatalogSearchView: View {
                         architectSection(results.architects)
                     }
                 }
+                .scrollContentBackground(.hidden)
                 .accessibilityIdentifier("catalog.search.results")
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.miaSurface)
         .navigationTitle("Search")
     }
 
@@ -60,6 +65,7 @@ struct CatalogSearchView: View {
 
         if results.buildingAvailability == .loading || results.architectAvailability == .loading {
             ProgressView("Loading catalog")
+                .listRowBackground(Color.miaCardSurface)
         }
 
         if results.buildingAvailability == .failed {
@@ -67,6 +73,7 @@ struct CatalogSearchView: View {
             Button("Retry loading buildings") {
                 buildingsViewModel.fetch()
             }
+            .listRowBackground(Color.miaCardSurface)
         }
 
         if results.architectAvailability == .failed {
@@ -74,6 +81,7 @@ struct CatalogSearchView: View {
             Button("Retry loading architects") {
                 architectsViewModel.fetch()
             }
+            .listRowBackground(Color.miaCardSurface)
         }
     }
 
@@ -103,6 +111,7 @@ struct CatalogSearchView: View {
                             .fixedSize(horizontal: false, vertical: true)
                         }
                     }
+                    .listRowBackground(Color.miaCardSurface)
                     .accessibilityIdentifier("catalog.search.building.\(building.id)")
                 }
             }
@@ -119,6 +128,7 @@ struct CatalogSearchView: View {
                 ForEach(architects) { architect in
 
                     NavigationLink(architect.fullName, value: MIARouter.DetailsRoute.architect(id: architect.id))
+                        .listRowBackground(Color.miaCardSurface)
                         .accessibilityIdentifier("catalog.search.architect.\(architect.id)")
                 }
             }
