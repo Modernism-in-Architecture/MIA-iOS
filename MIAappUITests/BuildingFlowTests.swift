@@ -56,6 +56,47 @@ final class BuildingFlowTests: XCTestCase {
     }
 
     @MainActor
+    func testAppearanceCanBeChangedAndPersistsAfterRelaunch() {
+
+        let app = launch()
+        let settings = app.buttons["home.settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: timeout))
+        settings.tap()
+
+        let appearance = app.buttons["app.appearance"]
+        XCTAssertTrue(appearance.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertEqual(appearance.value as? String, "System")
+
+        appearance.tap()
+        app.buttons["Dark"].tap()
+        XCTAssertEqual(appearance.value as? String, "Dark")
+        attachScreenshot(of: app, named: "surface-settings-dark")
+        app.buttons["home.settings.done"].tap()
+        attachScreenshot(of: app, named: "home-appearance-dark")
+        chooseHomeCardSetting("Image & Text", in: app)
+        attachScreenshot(of: app, named: "surface-home-classic-dark")
+
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(settings.waitForExistence(timeout: timeout))
+        settings.tap()
+        XCTAssertTrue(appearance.waitForExistence(timeout: timeout))
+        XCTAssertEqual(appearance.value as? String, "Dark")
+
+        appearance.tap()
+        app.buttons["Light"].tap()
+        XCTAssertEqual(appearance.value as? String, "Light")
+        attachScreenshot(of: app, named: "surface-settings-light")
+        app.buttons["home.settings.done"].tap()
+        attachScreenshot(of: app, named: "home-appearance-light")
+
+        settings.tap()
+        appearance.tap()
+        app.buttons["System"].tap()
+        XCTAssertEqual(appearance.value as? String, "System")
+    }
+
+    @MainActor
     func testHomeCardModeDefaultsToPhotoAndPersistsClassicAfterRelaunch() {
 
         let app = launch(environment: ["MIA_TEST_FAVORITE_IDS": "42"])
@@ -100,7 +141,7 @@ final class BuildingFlowTests: XCTestCase {
         let defaultWidth = building.frame.width
         attachScreenshot(of: app, named: "home-title-jost")
 
-        chooseHomeCardSetting("System", in: app)
+        chooseHomeCardSetting("System Font", in: app)
         XCTAssertEqual(building.label, "Fixture House")
         XCTAssertNotEqual(building.frame.width, defaultWidth, accuracy: 0.5)
         attachScreenshot(of: app, named: "home-title-system")
