@@ -31,6 +31,10 @@ struct BuildingsListView: View {
     var body: some View {
 
         content
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background {
+                Color.miaSurface.ignoresSafeArea()
+            }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
 

@@ -221,6 +221,7 @@ final class BuildingFlowTests: XCTestCase {
         let app = launch()
         app.buttons["home.favorites.filter"].tap()
         assertFavoritesState("home.favorites.empty", in: app)
+        attachScreenshot(of: app, named: "home-favorites-empty")
         XCTAssertFalse(buildingRow(in: app).exists)
     }
 
@@ -231,6 +232,7 @@ final class BuildingFlowTests: XCTestCase {
         let filter = app.buttons["home.favorites.filter"]
         filter.tap()
         assertFavoritesState("home.favorites.loading", in: app)
+        attachScreenshot(of: app, named: "home-favorites-loading")
         filter.tap()
         XCTAssertTrue(buildingRow(in: app).waitForExistence(timeout: timeout))
     }
@@ -242,6 +244,7 @@ final class BuildingFlowTests: XCTestCase {
         let filter = app.buttons["home.favorites.filter"]
         filter.tap()
         assertFavoritesState("home.favorites.unavailable", in: app)
+        attachScreenshot(of: app, named: "home-favorites-unavailable")
         filter.tap()
         XCTAssertTrue(buildingRow(in: app).waitForExistence(timeout: timeout))
     }
