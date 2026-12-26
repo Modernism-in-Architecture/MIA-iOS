@@ -22,6 +22,8 @@ struct ArchitectDetailView: View {
     var body: some View {
         
         content
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color.miaSurface)
             .task {
 //                guard case let .detail(architect) = self.router.architectRoutes.last else {
 //                    return

@@ -71,7 +71,7 @@ struct BuildingsListCellView: View {
         }
         .background {
 
-            MIAAsyncImageView(building.feedImage, background: .background)
+            MIAAsyncImageView(building.feedImage, background: Color.miaCardSurface)
                 .clipped()
                 .accessibilityHidden(true)
         }
@@ -84,7 +84,7 @@ struct BuildingsListCellView: View {
 
         VStack(alignment: .leading, spacing: 0) {
 
-            MIAAsyncHeaderImage(url: building.feedImage, background: .background)
+            MIAAsyncHeaderImage(url: building.feedImage, background: Color.miaCardSurface)
                 .overlay(alignment: .top) {
                     bookmark
                 }
@@ -92,7 +92,7 @@ struct BuildingsListCellView: View {
             caption(titleFont: titleTypeface.font(relativeTo: .body, systemFont: .body), lineLimit: 1)
                 .padding(classicCaptionPadding)
         }
-        .background(Color.cellBackground)
+        .background(Color.miaCardSurface)
     }
 
     private func caption(titleFont: Font?, lineLimit: Int?, spacing: CGFloat? = nil) -> some View {

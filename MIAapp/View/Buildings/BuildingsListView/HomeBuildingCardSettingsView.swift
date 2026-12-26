@@ -11,11 +11,25 @@ struct HomeBuildingCardSettingsView: View {
     @Environment(\.dismiss)
     private var dismiss
 
+    @AppStorage(AppAppearance.storageKey, store: AppAppearance.settingsStore)
+    private var appearance: AppAppearance = .system
+
     var body: some View {
 
         NavigationStack {
 
             Form {
+
+                Picker("Appearance", selection: $appearance) {
+
+                    ForEach(AppAppearance.allCases, id: \.self) { option in
+                        Text(option.title).tag(option)
+                    }
+                }
+                .pickerStyle(.menu)
+                .accessibilityValue(Text(appearance.title))
+                .accessibilityIdentifier("app.appearance")
+                .listRowBackground(Color.miaCardSurface)
 
                 Picker("Building Cards", selection: $displayMode) {
 
@@ -25,10 +39,11 @@ struct HomeBuildingCardSettingsView: View {
                         .tag(HomeBuildingCardDisplayMode.classic)
                 }
                 .pickerStyle(.inline)
+                .listRowBackground(Color.miaCardSurface)
 
                 Picker("Title Typeface", selection: $titleTypeface) {
 
-                    Text("System")
+                    Text("System Font")
                         .tag(HomeBuildingTitleTypeface.system)
                     Text("Jost Medium")
                         .tag(HomeBuildingTitleTypeface.jost)
@@ -36,6 +51,11 @@ struct HomeBuildingCardSettingsView: View {
                         .tag(HomeBuildingTitleTypeface.bauhaus)
                 }
                 .pickerStyle(.inline)
+                .listRowBackground(Color.miaCardSurface)
+            }
+            .scrollContentBackground(.hidden)
+            .background {
+                Color.miaSurface.ignoresSafeArea()
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
@@ -47,5 +67,6 @@ struct HomeBuildingCardSettingsView: View {
                 }
             }
         }
+        .preferredColorScheme(appearance.colorScheme)
     }
 }

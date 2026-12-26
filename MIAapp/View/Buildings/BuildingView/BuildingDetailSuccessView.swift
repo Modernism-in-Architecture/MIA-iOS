@@ -45,7 +45,7 @@ private extension BuildingDetailSuccessView {
             
             VStack(alignment: .leading) {
                 
-                MIAAsyncHeaderImage(url: buildingDetail.feedImageURL, background: .background)
+                MIAAsyncHeaderImage(url: buildingDetail.feedImageURL, background: Color.miaSurface)
                 details
                     .padding()
             }

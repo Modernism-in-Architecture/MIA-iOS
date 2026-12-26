@@ -10,6 +10,9 @@ import SwiftUI
 @main
 struct MIAappApp: App {
 
+    @AppStorage(AppAppearance.storageKey, store: AppAppearance.settingsStore)
+    private var appearance: AppAppearance = .system
+
     @StateObject
     var tabController = TabController()
     
@@ -44,6 +47,7 @@ struct MIAappApp: App {
     private var appContent: some View {
 
         ContentView()
+            .preferredColorScheme(appearance.colorScheme)
             .environmentObject(tabController)
             .environmentObject(router)
             .environmentObject(buildingsListViewModel)
