@@ -171,25 +171,58 @@ final class BuildingFlowTests: XCTestCase {
     }
 
     @MainActor
-    func testShowOnMapFocusesBuildingAndBackPreservesPannedViewport() {
+    func testZoomedOutImagePinOpensTheSameBuilding() {
 
-        let app = launch()
+        let app = launch(additionalArguments: ["-mapTrial.useDots", "YES"])
+        let pin = focusFixtureBuilding(in: app)
+        XCTAssertEqual(pin.label, "Fixture House")
+        attachScreenshot(of: app, named: "map-image")
+        for _ in 0..<5 {
+            app.maps.firstMatch.twoFingerTap()
+        }
+        XCTAssertTrue(pin.waitForExistence(timeout: timeout))
+        XCTAssertEqual(pin.label, "Fixture House")
+        attachScreenshot(of: app, named: "map-zoomed-out-image")
+        pin.tap()
+        assertFixtureDetail(in: app)
+    }
+
+    @MainActor
+    func testFailedPinImageKeepsBuildingSelectable() {
+
+        let app = launch(additionalArguments: ["--mia-fail-map-image"])
+        let pin = focusFixtureBuilding(in: app)
+        XCTAssertEqual(pin.label, "Fixture House")
+        attachScreenshot(of: app, named: "map-image-error")
+        pin.tap()
+        assertFixtureDetail(in: app)
+    }
+
+    @MainActor
+    private func focusFixtureBuilding(in app: XCUIApplication) -> XCUIElement {
+
         let building = buildingRow(in: app)
         XCTAssertTrue(building.waitForExistence(timeout: timeout))
         building.tap()
         assertFixtureDetail(in: app)
-
         let showOnMap = app.buttons["building.showOnMap"]
         for _ in 0..<4 where !showOnMap.isHittable {
             app.swipeUp()
         }
-        XCTAssertTrue(showOnMap.isHittable, app.debugDescription)
+        XCTAssertTrue(showOnMap.isHittable)
         showOnMap.tap()
         XCTAssertTrue(mapHeader(in: app).waitForExistence(timeout: timeout), app.debugDescription)
-
         let pin = app.descendants(matching: .any).matching(identifier: "map.pin.42").firstMatch
-        XCTAssertTrue(pin.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertTrue(pin.waitForExistence(timeout: timeout))
         XCTAssertTrue(pin.isHittable)
+        return pin
+    }
+
+    @MainActor
+    func testShowOnMapFocusesBuildingAndBackPreservesPannedViewport() {
+
+        let app = launch()
+        let pin = focusFixtureBuilding(in: app)
         let focusedPinX = pin.frame.midX
         XCTAssertEqual(focusedPinX, app.frame.midX, accuracy: 36)
 

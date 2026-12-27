@@ -86,6 +86,7 @@ final class FixtureURLProtocol: URLProtocol {
     private static let buildings = {
 
         let testsThumbnails = ProcessInfo.processInfo.arguments.contains("--mia-test-catalog-thumbnails")
+        let failsMapImage = ProcessInfo.processInfo.arguments.contains("--mia-fail-map-image")
         let previewPath = testsThumbnails ? "catalog-preview.png" : "house.png"
         let otherBuildings = testsThumbnails ? thumbnailBuildings : fixtureLibrary
 
@@ -101,7 +102,7 @@ final class FixtureURLProtocol: URLProtocol {
           "architects": [{"id": 7, "firstName": "Walter", "lastName": "Gropius"}],
           "latitude": 51.84,
           "longitude": 12.23,
-          "feedImage": "https://fixture.invalid/house.png",
+          "feedImage": "https://fixture.invalid/\(failsMapImage ? "unavailable-preview.png" : "house.png")",
           "previewImage": "https://fixture.invalid/\(previewPath)"
         },
         \(otherBuildings)
