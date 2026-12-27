@@ -10,6 +10,9 @@ import MIACore
 
 struct BuildingsListSuccessView: View {
 
+    @EnvironmentObject
+    private var favorites: BookmarksViewModel
+
     let buildings: [Building]
     let displayMode: HomeBuildingCardDisplayMode
     let titleTypeface: HomeBuildingTitleTypeface
@@ -31,10 +34,14 @@ struct BuildingsListSuccessView: View {
                             building: building,
                             searchText: "",
                             displayMode: displayMode,
-                            titleTypeface: titleTypeface
+                            titleTypeface: titleTypeface,
+                            isHomeCard: true
                         )
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(Text("\(building.name), \(building.city), \(building.country)"))
+                    .accessibilityValue(favorites.contains(id: building.id) ? Text("Favorite") : Text(""))
+                    .accessibilityAddTraits(.isLink)
                 }
             }
             .padding(feedInset)

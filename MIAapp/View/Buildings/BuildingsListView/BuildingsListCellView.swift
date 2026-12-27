@@ -15,14 +15,14 @@ struct BuildingsListCellView: View {
     private var cloudKitBookmarksController: BookmarksViewModel
 
     @ScaledMetric(relativeTo: .caption)
-    private var photoCaptionSpacing: CGFloat = 8
+    private var captionSpacing: CGFloat = 8
 
     let building: Building
     let searchText: String
     var displayMode: HomeBuildingCardDisplayMode = .classic
     var titleTypeface: HomeBuildingTitleTypeface = .system
+    var isHomeCard = false
 
-    private let photoCardAspectRatio: CGFloat = 1.05
     private let cardCornerRadius: CGFloat = 10
     private let glassCornerRadius: CGFloat = 16
     private let glassCaptionInset: CGFloat = 12
@@ -53,30 +53,23 @@ struct BuildingsListCellView: View {
 
     private var photoCard: some View {
 
-        ZStack(alignment: .bottomLeading) {
-
-            Color.clear
-                .aspectRatio(photoCardAspectRatio, contentMode: .fit)
-                .accessibilityHidden(true)
+        HomePhotoCardLayout(inset: glassCaptionInset) {
 
             caption(
                 titleFont: titleTypeface.font(relativeTo: .headline, systemFont: .headline),
                 lineLimit: nil,
-                spacing: photoCaptionSpacing
+                spacing: min(captionSpacing, 16)
             )
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(glassCaptionInset)
                 .glassEffect(.regular, in: .rect(cornerRadius: glassCornerRadius))
-                .padding(glassCaptionInset)
+            bookmark
         }
         .background {
 
             MIAAsyncImageView(building.feedImage, background: Color.miaCardSurface)
                 .clipped()
                 .accessibilityHidden(true)
-        }
-        .overlay(alignment: .top) {
-            bookmark
         }
     }
 
@@ -85,11 +78,18 @@ struct BuildingsListCellView: View {
         VStack(alignment: .leading, spacing: 0) {
 
             MIAAsyncHeaderImage(url: building.feedImage, background: Color.miaCardSurface)
-                .overlay(alignment: .top) {
+                .fixedSize(horizontal: false, vertical: isHomeCard)
+                .accessibilityHidden(isHomeCard)
+                .overlay(alignment: .topTrailing) {
                     bookmark
                 }
 
-            caption(titleFont: titleTypeface.font(relativeTo: .body, systemFont: .body), lineLimit: 1)
+            caption(
+                titleFont: titleTypeface.font(relativeTo: .body, systemFont: .body),
+                lineLimit: isHomeCard ? nil : 1,
+                spacing: isHomeCard ? min(captionSpacing, 16) : nil
+            )
+                .fixedSize(horizontal: false, vertical: isHomeCard)
                 .padding(classicCaptionPadding)
         }
         .background(Color.miaCardSurface)
@@ -109,20 +109,18 @@ struct BuildingsListCellView: View {
         .lineLimit(lineLimit)
     }
 
+    @ViewBuilder
     private var bookmark: some View {
 
-        HStack {
+        if cloudKitBookmarksController.contains(id: building.id) {
 
-            Spacer()
-            if cloudKitBookmarksController.contains(id: building.id) {
-
-                Image(systemName: "bookmark.fill")
-                    .font(.title)
-                    .foregroundStyle(.red)
-                    .padding(.trailing, 20)
-                    .offset(y: -3)
-                    .shadow(color: .bookmarkShadow, radius: 2, x: 1, y: 1)
-            }
+            Image(systemName: "bookmark.fill")
+                .font(.title)
+                .foregroundStyle(.red)
+                .padding(.trailing, 20)
+                .offset(y: -3)
+                .shadow(color: .bookmarkShadow, radius: 2, x: 1, y: 1)
+                .accessibilityHidden(isHomeCard)
         }
     }
 }
