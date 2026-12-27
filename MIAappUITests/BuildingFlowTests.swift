@@ -133,6 +133,33 @@ final class BuildingFlowTests: XCTestCase {
     }
 
     @MainActor
+    func testHomeCardAccessibilityAtMaximumTextSize() {
+
+        let app = launch(
+            environment: ["MIA_TEST_FAVORITE_IDS": "42"],
+            additionalArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        )
+        XCTAssertTrue(buildingRow(in: app).waitForExistence(timeout: timeout))
+        for mode in ["textOnPhoto", "classic"] {
+
+            if mode == "classic" {
+                chooseHomeCardSetting("Image & Text", in: app)
+            }
+            let favorite = app.buttons["Fixture House, Dessau, Germany"]
+            let other = app.buttons["Fixture Library, Berlin, Germany"]
+            XCTAssertTrue(favorite.waitForExistence(timeout: timeout), app.debugDescription)
+            XCTAssertEqual(favorite.value as? String, "Favorite")
+            XCTAssertTrue(other.exists, app.debugDescription)
+            XCTAssertNotEqual(other.value as? String, "Favorite")
+            XCTAssertTrue(app.staticTexts["buildings.location.\(mode).42"].exists)
+            attachScreenshot(of: app, named: "home-accessibility-\(mode)")
+            favorite.tap()
+            assertFixtureDetail(in: app)
+            goBack(in: app)
+        }
+    }
+
+    @MainActor
     func testHomeCardTitleTypefaceCanBeComparedOnTheSameBuilding() {
 
         let app = launch()
