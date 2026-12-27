@@ -24,7 +24,7 @@ struct MIAMapSuccessView: View {
     private var viewport = Viewport()
 
     @State
-    private var pins: [MapBuilding] = []
+    private var pins: [MapPinGroup] = []
 
     @State
     private var showsShadow = true
@@ -40,17 +40,26 @@ struct MIAMapSuccessView: View {
 
     var body: some View {
 
-        map
-            .onMapCameraChange(frequency: .onEnd) { context in
+        GeometryReader { geometry in
 
-                viewport.camera = context.camera
-                viewport.rect = context.rect
-                updatePins()
-            }
-            .onChange(of: buildings) {
-                updatePins()
+            MapReader { proxy in
+
+                map
+                    .onMapCameraChange(frequency: .onEnd) { context in
+
+                        viewport.camera = context.camera
+                        viewport.rect = context.rect
+                        updatePins(width: geometry.size.width, proxy: proxy)
+                    }
+                    .onChange(of: geometry.size) {
+                        updatePins(width: geometry.size.width, proxy: proxy)
+                    }
+                    .onChange(of: buildings) {
+                        updatePins(width: geometry.size.width, proxy: proxy)
+                    }
             }
             .mapScope(mapScope)
+        }
     }
 
     private var map: some View {
@@ -65,7 +74,7 @@ struct MIAMapSuccessView: View {
 
             ForEach(pins) { pin in
 
-                Annotation(pin.name, coordinate: pin.coordinate) {
+                Annotation(pin.count > 1 ? "" : pin.building.name, coordinate: pin.coordinate) {
 
                     Button {
                         select(pin)
@@ -73,8 +82,8 @@ struct MIAMapSuccessView: View {
                         pinLabel(pin)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(pin.name)
-                    .accessibilityIdentifier("map.pin.\(pin.id)")
+                    .accessibilityLabel(pin.count > 1 ? Text("\(pin.count) buildings, zoom in") : Text(pin.building.name))
+                    .accessibilityIdentifier(pin.id)
                 }
             }
         }
@@ -106,24 +115,45 @@ struct MIAMapSuccessView: View {
         }
     }
 
-    private func pinLabel(_ pin: MapBuilding) -> some View {
+    @ViewBuilder
+    private func pinLabel(_ pin: MapPinGroup) -> some View {
 
-        MIAMapPinView(previewImageURL: pin.feedImage, showShadow: showsShadow)
-            .id(pin.feedImage)
+        if pin.count > 1 {
+
+            MapClusterBadge(count: pin.count)
+        } else {
+            MIAMapPinView(previewImageURL: pin.building.feedImage, showShadow: showsShadow)
+                .id(pin.building.feedImage)
+        }
     }
 
-    private func select(_ pin: MapBuilding) {
+    private func select(_ pin: MapPinGroup) {
 
-        guard let camera = viewport.camera else { return }
-        mapViewModel.cameraPosition = .camera(camera)
-        router.showBuildingDetail(id: pin.id)
+        guard var camera = viewport.camera else { return }
+        if pin.count > 1 {
+
+            camera.centerCoordinate = pin.coordinate
+            camera.distance = max(.defaultCameraDistance, camera.distance / 3)
+            withAnimation {
+                mapViewModel.cameraPosition = .camera(camera)
+            }
+        } else {
+
+            mapViewModel.cameraPosition = .camera(camera)
+            router.showBuildingDetail(id: pin.building.id)
+        }
     }
 
-    private func updatePins() {
+    private func updatePins(width: CGFloat, proxy: MapProxy) {
 
         guard let camera = viewport.camera else { return }
         let display = MapPinDisplay(rect: viewport.rect, distance: camera.distance)
-        let updated = display.visibleBuildings(in: buildings)
+        let updated = display.pins(
+            for: buildings,
+            width: width
+        ) { coordinate in
+            proxy.convert(coordinate, to: .local)
+        }
         if pins != updated {
             pins = updated
         }

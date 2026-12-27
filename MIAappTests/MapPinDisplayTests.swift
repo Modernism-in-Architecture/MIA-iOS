@@ -68,4 +68,78 @@ final class MapPinDisplayTests: XCTestCase {
             )
         }.compactMap(MapBuilding.init)
     }
+
+    @MainActor
+    func testClusterSizesGrowAndStayBounded() {
+
+        let sizes = (2...663).map { MapClusterBadge.diameter(for: $0) }
+        XCTAssertEqual(sizes, sizes.sorted())
+        XCTAssertEqual(MapClusterBadge.diameter(for: 3), 28)
+        XCTAssertEqual(MapClusterBadge.diameter(for: 73), 51)
+        XCTAssertEqual(sizes.last, 56)
+    }
+
+    @MainActor
+    func testGrowingClustersMergeAndRetainWeightedCenter() {
+
+        let display = MapPinDisplay(rect: testRect, distance: 80_000)
+        let buildings = makeBuildings(Array(repeating: 100, count: 73) + Array(repeating: 147, count: 30))
+        let groups = display.pins(for: buildings, width: 400)
+        XCTAssertEqual(groups.map(\.count), [103])
+        XCTAssertEqual(groups.first?.center.x ?? 0, testRect.minX + 100 + 47 * 30.0 / 103, accuracy: 0.001)
+    }
+
+    @MainActor
+    func testProjectionRechecksMergedCenterAgainstEarlierNeighbors() {
+
+        let display = MapPinDisplay(rect: testRect, distance: 80_000)
+        let buildings = makeBuildings([60, 60, 160, 160, 260, 260])
+        let groups = display.pins(for: buildings, width: 400) { coordinate in
+
+            let x = MKMapPoint(coordinate).x - self.testRect.minX
+            if x < 100 { return .zero }
+            return CGPoint(x: 33, y: (x - 210) * 0.34)
+        }
+        XCTAssertEqual(groups.map(\.count), [6])
+    }
+
+    @MainActor
+    func testClosestZoomStepNeverClustersCoincidentBuildings() {
+
+        let buildings = makeBuildings([100, 100, 101])
+        for distance in [1_000.0, 1_050, 1_500, 2_000] {
+
+            let display = MapPinDisplay(rect: testRect, distance: distance)
+            let pins = display.pins(for: buildings, width: 400)
+            XCTAssertEqual(pins.map(\.count), [1, 1, 1])
+        }
+    }
+
+    @MainActor
+    func testClustersSpanCellEdgesAndSplitAtMinimumDistance() {
+
+        let buildings = makeBuildings([79, 81, 220, 900])
+        let far = MapPinDisplay(rect: testRect, distance: 2_001)
+        let near = MapPinDisplay(rect: testRect, distance: 1_000)
+        let groups = far.pins(for: buildings, width: 400)
+        XCTAssertEqual(groups.map(\.count), [2, 1])
+        XCTAssertEqual(groups.map(\.id), ["map.cluster.0", "map.pin.2"])
+        XCTAssertEqual(near.pins(for: buildings, width: 400).count, 3)
+    }
+
+    @MainActor
+    func testGroupsKeepFourPointsBetweenTheirOuterEdges() {
+
+        let display = MapPinDisplay(rect: testRect, distance: 10_000)
+        let buildings = makeBuildings([0, 0, 80, 80])
+        for spacing in [35.9, 36.0] {
+
+            let groups = display.pins(for: buildings, width: 400) { coordinate in
+
+                let x = MKMapPoint(coordinate).x - self.testRect.minX
+                return CGPoint(x: x < 40 ? 0 : spacing, y: 0)
+            }
+            XCTAssertEqual(groups.map(\.count), spacing < 36 ? [4] : [2, 2])
+        }
+    }
 }

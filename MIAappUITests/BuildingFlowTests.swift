@@ -219,6 +219,59 @@ final class BuildingFlowTests: XCTestCase {
     }
 
     @MainActor
+    func testClusterZoomRestoresIndividualPins() {
+        checkClusterZoom(appearance: "Light")
+    }
+
+    @MainActor
+    func testClusterZoomInDarkAppearanceWithLegacySettings() {
+        checkClusterZoom(appearance: "Dark")
+    }
+
+    @MainActor
+    private func checkClusterZoom(appearance: String) {
+
+        let app = launch(additionalArguments: [
+            "--mia-test-catalog-thumbnails",
+            "-mapTrial.filterPins", "NO",
+            "-mapTrial.clusterPins", "NO",
+            "-mapTrial.logoColors", "YES"
+        ])
+        let settings = app.buttons["home.settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: timeout))
+        settings.tap()
+        let picker = app.buttons["app.appearance"]
+        XCTAssertTrue(picker.waitForExistence(timeout: timeout))
+        picker.tap()
+        app.buttons[appearance].tap()
+        XCTAssertEqual(picker.value as? String, appearance)
+        XCTAssertFalse(app.switches["map.clusterPins"].exists)
+        XCTAssertFalse(app.buttons["map.palette.logo"].exists)
+        app.buttons["home.settings.done"].tap()
+
+        let pin = focusFixtureBuilding(in: app)
+        let cluster = app.descendants(matching: .any).matching(identifier: "map.cluster.42").firstMatch
+        XCTAssertFalse(cluster.exists)
+        for _ in 0..<6 where !cluster.exists {
+            app.maps.firstMatch.twoFingerTap()
+        }
+        XCTAssertTrue(cluster.waitForExistence(timeout: timeout))
+        XCTAssertTrue(cluster.label.contains("buildings, zoom in"))
+        attachScreenshot(of: app, named: "map-cluster-\(appearance)")
+        cluster.tap()
+        XCTAssertTrue(pin.waitForExistence(timeout: timeout))
+        XCTAssertEqual(pin.label, "Fixture House")
+        attachScreenshot(of: app, named: "map-unclustered-\(appearance)")
+        let position = pin.frame
+        pin.tap()
+        assertFixtureDetail(in: app)
+        goBack(in: app)
+        XCTAssertTrue(pin.waitForExistence(timeout: timeout))
+        XCTAssertEqual(pin.frame.midX, position.midX, accuracy: 20)
+        XCTAssertEqual(pin.frame.midY, position.midY, accuracy: 20)
+    }
+
+    @MainActor
     func testShowOnMapFocusesBuildingAndBackPreservesPannedViewport() {
 
         let app = launch()
