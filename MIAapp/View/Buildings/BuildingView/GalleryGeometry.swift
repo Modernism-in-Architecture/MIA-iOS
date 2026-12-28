@@ -37,6 +37,14 @@ struct GalleryGeometry {
         return Self.limit(content: CGSize(width: size.width * scale, height: size.height * scale), viewport: viewport)
     }
 
+    func reprojectedOffset(_ offset: CGPoint, from previous: GalleryGeometry, scale: CGFloat) -> CGPoint {
+
+        let previousWidth = previous.fitted.width
+        guard previousWidth > 0 else { return .zero }
+        let ratio = fitted.width / previousWidth
+        return clamped(CGPoint(x: offset.x * ratio, y: offset.y * ratio), scale: scale)
+    }
+
     func clamped(_ offset: CGPoint, scale: CGFloat) -> CGPoint {
 
         let limit = overflow(scale: scale)

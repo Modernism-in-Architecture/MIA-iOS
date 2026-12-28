@@ -36,6 +36,17 @@ final class BuildingGalleryTests: XCTestCase {
         XCTAssertEqual(geometry.clamped(drag, scale: 4), CGPoint(x: -600, y: 400))
     }
 
+    func testRotationPreservesVisibleImageCenter() {
+
+        let image = CGSize(width: 1600, height: 800)
+        let landscape = GalleryGeometry(viewport: CGSize(width: 800, height: 400), image: image)
+        let portrait = GalleryGeometry(viewport: CGSize(width: 400, height: 800), image: image)
+        let offset = CGPoint(x: 200, y: 120)
+        let rotated = portrait.reprojectedOffset(offset, from: landscape, scale: 4)
+        XCTAssertEqual(rotated, CGPoint(x: 100, y: 0))
+        XCTAssertEqual(landscape.reprojectedOffset(rotated, from: portrait, scale: 4), CGPoint(x: 200, y: 0))
+    }
+
     func testDoubleTapCentersDetailAndClampsEdges() {
 
         let viewport = CGSize(width: 400, height: 800)

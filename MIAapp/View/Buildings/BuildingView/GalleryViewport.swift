@@ -44,9 +44,11 @@ struct GalleryViewport: View {
             .onChange(of: dragging) { _, active in
                 if !active { finishDrag() }
             }
-            .onChange(of: proxy.size) { _, _ in
+            .onChange(of: proxy.size) { previousSize, _ in
+
                 finishDrag()
-                offset = geometry.clamped(offset, scale: scale)
+                let previous = GalleryGeometry(viewport: previousSize, image: geometry.image)
+                offset = geometry.reprojectedOffset(offset, from: previous, scale: scale)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Photo \(position + 1) of \(count)")
