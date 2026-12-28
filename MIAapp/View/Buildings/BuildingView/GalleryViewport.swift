@@ -20,6 +20,8 @@ struct GalleryViewport: View {
     @State private var pinchScale: CGFloat?
     @State private var ignoreDrag = false
     @GestureState private var dragging = false
+    @GestureState
+    private var pinching = false
 
     var body: some View {
 
@@ -43,6 +45,9 @@ struct GalleryViewport: View {
             .simultaneousGesture(pinch(geometry))
             .onChange(of: dragging) { _, active in
                 if !active { finishDrag() }
+            }
+            .onChange(of: pinching) { _, active in
+                if !active { pinchScale = nil }
             }
             .onChange(of: proxy.size) { previousSize, _ in
 
@@ -104,6 +109,7 @@ struct GalleryViewport: View {
     private func pinch(_ geometry: GalleryGeometry) -> some Gesture {
 
         MagnifyGesture()
+            .updating($pinching) { _, active, _ in active = true }
             .onChanged { value in
                 guard image != nil else { return }
                 if pinchScale == nil {
