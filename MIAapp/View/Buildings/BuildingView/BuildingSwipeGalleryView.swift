@@ -8,7 +8,7 @@ struct BuildingSwipeGalleryView: View {
     var body: some View {
 
         GeometryReader { proxy in
-            GalleryContainer(
+            GalleryContent(
                 gallery: gallery,
                 insets: proxy.safeAreaInsets,
                 closeGallery: { dismiss() }
@@ -21,31 +21,6 @@ struct BuildingSwipeGalleryView: View {
     }
 
     let gallery: GalleryPresentation
-}
-
-private struct GalleryContainer: UIViewControllerRepresentable {
-
-    let gallery: GalleryPresentation
-    let insets: EdgeInsets
-    let closeGallery: () -> Void
-
-    func makeUIViewController(context: Context) -> UIHostingController<GalleryContent> {
-
-        let drag = GalleryDrag()
-        let controller = UIHostingController(rootView: content(drag: drag))
-        controller.safeAreaRegions = []
-        controller.view.backgroundColor = .clear
-        drag.surface = controller.view
-        return controller
-    }
-
-    func updateUIViewController(_ controller: UIHostingController<GalleryContent>, context: Context) {
-        controller.rootView = content(drag: controller.rootView.drag)
-    }
-
-    private func content(drag: GalleryDrag) -> GalleryContent {
-        GalleryContent(gallery: gallery, insets: insets, drag: drag, closeGallery: closeGallery)
-    }
 }
 
 private struct GalleryContent: View {
@@ -73,14 +48,14 @@ private struct GalleryContent: View {
 
     private let gallery: GalleryPresentation
     private let insets: EdgeInsets
-    let drag: GalleryDrag
+    @State
+    private var dragDistance: CGFloat = 0
     private let closeGallery: () -> Void
 
-    init(gallery: GalleryPresentation, insets: EdgeInsets, drag: GalleryDrag, closeGallery: @escaping () -> Void) {
+    init(gallery: GalleryPresentation, insets: EdgeInsets, closeGallery: @escaping () -> Void) {
 
         self.gallery = gallery
         self.insets = insets
-        self.drag = drag
         self.closeGallery = closeGallery
         _selection = State(initialValue: gallery.id)
     }
@@ -94,7 +69,7 @@ private struct GalleryContent: View {
                 count: gallery.images.count,
                 changePage: changePage,
                 toggleControls: toggleControls,
-                drag: drag,
+                dragDistance: $dragDistance,
                 closeGallery: closeGallery
             )
             .accessibilityFocused($focusedPage, equals: selection)
@@ -140,6 +115,7 @@ private struct GalleryContent: View {
                 .accessibilityIdentifier("building.gallery.close")
             }
         }
+        .offset(y: dragDistance)
         .accessibilityAction(.escape) { closeGallery() }
         .onChange(of: voiceOverEnabled) { _, enabled in
             if enabled { controlsVisible = true }
@@ -167,26 +143,6 @@ private struct GalleryContent: View {
             selection = next
         } completion: {
             transitioning = false
-        }
-    }
-}
-
-final class GalleryDrag {
-
-    weak var surface: UIView?
-
-    func move(by distance: CGFloat) {
-        surface?.transform = CGAffineTransform(translationX: 0, y: distance)
-    }
-
-    func reset() {
-
-        UIView.animate(
-            withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.22,
-            delay: 0,
-            options: [.allowUserInteraction, .beginFromCurrentState]
-        ) {
-            self.surface?.transform = .identity
         }
     }
 }

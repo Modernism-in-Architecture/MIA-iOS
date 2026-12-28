@@ -27,6 +27,15 @@ final class BuildingGalleryTests: XCTestCase {
         XCTAssertEqual(GalleryGeometry.limit(content: content, viewport: viewport), CGPoint(x: 0, y: 800))
     }
 
+    func testPanStopsAtImageEdges() {
+
+        let geometry = GalleryGeometry(viewport: CGSize(width: 400, height: 800), image: CGSize(width: 400, height: 400))
+        let drag = CGPoint(x: -900, y: 900)
+        XCTAssertEqual(geometry.clamped(drag, scale: 1), .zero)
+        XCTAssertEqual(geometry.clamped(drag, scale: 2), CGPoint(x: -200, y: 0))
+        XCTAssertEqual(geometry.clamped(drag, scale: 4), CGPoint(x: -600, y: 400))
+    }
+
     func testDoubleTapCentersDetailAndClampsEdges() {
 
         let viewport = CGSize(width: 400, height: 800)

@@ -31,6 +31,21 @@ struct GalleryGeometry {
         )
     }
 
+    func overflow(scale: CGFloat) -> CGPoint {
+
+        let size = fitted
+        return Self.limit(content: CGSize(width: size.width * scale, height: size.height * scale), viewport: viewport)
+    }
+
+    func clamped(_ offset: CGPoint, scale: CGFloat) -> CGPoint {
+
+        let limit = overflow(scale: scale)
+        return CGPoint(
+            x: min(limit.x / 2, max(-limit.x / 2, offset.x)),
+            y: min(limit.y / 2, max(-limit.y / 2, offset.y))
+        )
+    }
+
     static func limit(content: CGSize, viewport: CGSize) -> CGPoint {
 
         CGPoint(

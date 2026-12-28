@@ -72,11 +72,15 @@ final class BuildingFlowTests: XCTestCase {
         let pages = app.descendants(matching: .any)
         let selected = pages["building.gallery.page.2"]
         XCTAssertTrue(selected.waitForExistence(timeout: timeout))
+        let loaded = pages.matching(NSPredicate(format: "value == %@", "100%"))
+        XCTAssertTrue(loaded.firstMatch.waitForExistence(timeout: timeout))
+        attachScreenshot(of: app, named: "gallery-full-image")
         selected.swipeLeft()
         let failure = pages["building.gallery.page.3"]
         XCTAssertTrue(failure.waitForExistence(timeout: timeout))
         let error = app.descendants(matching: .any).matching(NSPredicate(format: "value == %@", "No image found"))
         XCTAssertTrue(error.firstMatch.waitForExistence(timeout: timeout))
+        attachScreenshot(of: app, named: "gallery-image-error")
         app.buttons["building.gallery.close"].tap()
         XCTAssertTrue(thumbnail.wait(for: \.isHittable, toEqual: true, timeout: timeout))
         thumbnail.tap()

@@ -8,7 +8,8 @@ struct BuildingSwipeGalleryImageView: View {
     let count: Int
     let changePage: (Int) -> Void
     let toggleControls: () -> Void
-    let drag: GalleryDrag
+    @Binding
+    var dragDistance: CGFloat
     let closeGallery: () -> Void
 
     @State
@@ -23,7 +24,7 @@ struct BuildingSwipeGalleryImageView: View {
             status: status,
             changePage: changePage,
             toggleControls: toggleControls,
-            drag: drag,
+            dragDistance: $dragDistance,
             closeGallery: closeGallery
         )
             .overlay {
@@ -71,58 +72,5 @@ struct BuildingSwipeGalleryImageView: View {
         case .success:
             return String(localized: "Photo")
         }
-    }
-}
-
-private struct GalleryViewport: UIViewRepresentable {
-
-    let image: UIImage?
-    let position: Int
-    let count: Int
-    let status: String
-    let changePage: (Int) -> Void
-    let toggleControls: () -> Void
-    let drag: GalleryDrag
-    let closeGallery: () -> Void
-
-    func makeUIView(context: Context) -> GallerySurface {
-        GallerySurface()
-    }
-
-    func updateUIView(_ surface: GallerySurface, context: Context) {
-
-        let view = surface.scrollView
-        view.changePage = changePage
-        view.toggleControls = toggleControls
-        view.drag = drag
-        view.closeGallery = closeGallery
-        view.position = position
-        view.count = count
-        view.accessibilityLabel = String(localized: "Photo \(position + 1) of \(count)")
-        view.status = status
-        view.display(image)
-    }
-}
-
-private final class GallerySurface: UIView {
-
-    let scrollView = GalleryScrollView()
-
-    init() {
-
-        super.init(frame: .zero)
-        clipsToBounds = true
-        addSubview(scrollView)
-    }
-
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    override func layoutSubviews() {
-
-        super.layoutSubviews()
-        scrollView.bounds.size = bounds.size
-        scrollView.center = CGPoint(x: bounds.midX, y: bounds.midY)
     }
 }
