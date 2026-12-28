@@ -28,6 +28,9 @@ struct BuildingDetailSuccessView: View {
     
     @State
     private var showShareSheet = false
+
+    @AccessibilityFocusState
+    private var titleFocused: Bool
     
     var body: some View {
         
@@ -83,7 +86,9 @@ private extension BuildingDetailSuccessView {
             }
             MIASection("Impressions", ignoreIf: buildingDetail.galleryImages.isEmpty) {
                 
-                BuildingDetailGridGalleryView(identifiableImageUrls: buildingDetail.galleryImages)
+                BuildingDetailGridGalleryView(identifiableImageUrls: buildingDetail.galleryImages) {
+                    titleFocused = true
+                }
                     .padding(.top, 5)
             }
         }
@@ -95,6 +100,7 @@ private extension BuildingDetailSuccessView {
             
             Text(buildingDetail.name)
                 .accessibilityIdentifier("building.detail.title")
+                .accessibilityFocused($titleFocused)
                 .font(.headline)
                 .padding(.bottom, 5)
             if !buildingDetail.buildingType.isEmpty {

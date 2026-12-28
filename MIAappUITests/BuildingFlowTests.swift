@@ -56,6 +56,97 @@ final class BuildingFlowTests: XCTestCase {
     }
 
     @MainActor
+    func testGalleryOpensSelectedOccurrenceAndReturnsToDetail() {
+
+        let app = launch(
+            environment: ["MIA_TEST_BUILDING_URL": "MIAApp://building/42"],
+            additionalArguments: ["--mia-test-gallery"]
+        )
+        assertFixtureDetail(in: app)
+        let thumbnail = app.buttons["building.gallery.thumbnail.2"]
+        for _ in 0..<4 where !thumbnail.isHittable {
+            app.swipeUp()
+        }
+        XCTAssertTrue(thumbnail.isHittable)
+        thumbnail.tap()
+        let pages = app.descendants(matching: .any)
+        let selected = pages["building.gallery.page.2"]
+        XCTAssertTrue(selected.waitForExistence(timeout: timeout))
+        selected.swipeLeft()
+        let failure = pages["building.gallery.page.3"]
+        XCTAssertTrue(failure.waitForExistence(timeout: timeout))
+        let error = app.descendants(matching: .any).matching(NSPredicate(format: "value == %@", "No image found"))
+        XCTAssertTrue(error.firstMatch.waitForExistence(timeout: timeout))
+        app.buttons["building.gallery.close"].tap()
+        XCTAssertTrue(thumbnail.wait(for: \.isHittable, toEqual: true, timeout: timeout))
+        thumbnail.tap()
+        XCTAssertTrue(selected.waitForExistence(timeout: timeout))
+    }
+
+    @MainActor
+    func testGalleryControlsAndDownwardDismissal() {
+
+        let app = launch(environment: ["MIA_TEST_BUILDING_URL": "MIAApp://building/42"])
+        assertFixtureDetail(in: app)
+        let thumbnail = app.buttons["building.gallery.thumbnail.0"]
+        for _ in 0..<4 where !thumbnail.isHittable {
+            app.swipeUp()
+        }
+        thumbnail.tap()
+        let page = app.descendants(matching: .any)["building.gallery.page.0"]
+        let close = app.buttons["building.gallery.close"]
+        XCTAssertTrue(close.waitForExistence(timeout: timeout))
+        page.tap()
+        XCTAssertTrue(close.wait(for: \.isHittable, toEqual: false, timeout: timeout))
+        page.tap()
+        XCTAssertTrue(close.wait(for: \.isHittable, toEqual: true, timeout: timeout))
+        page.doubleTap()
+        XCTAssertTrue(close.isHittable)
+        page.swipeDown()
+        XCTAssertTrue(close.isHittable)
+        page.doubleTap()
+        page.swipeDown()
+        XCTAssertTrue(thumbnail.wait(for: \.isHittable, toEqual: true, timeout: timeout))
+    }
+
+    @MainActor
+    func testGalleryDragAndReturn() {
+
+        let app = launch(
+            environment: ["MIA_TEST_BUILDING_URL": "MIAApp://building/42"],
+            additionalArguments: ["--mia-test-gallery"]
+        )
+        assertFixtureDetail(in: app)
+        let thumbnail = app.buttons["building.gallery.thumbnail.0"]
+        for _ in 0..<4 where !thumbnail.isHittable {
+            app.swipeUp()
+        }
+        thumbnail.tap()
+        let page = app.descendants(matching: .any)["building.gallery.page.0"]
+        let close = app.buttons["building.gallery.close"]
+        XCTAssertTrue(close.waitForExistence(timeout: timeout))
+        let start = page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+        let short = start.withOffset(CGVector(dx: 0, dy: 90))
+        start.press(forDuration: 0.1, thenDragTo: short, withVelocity: .slow, thenHoldForDuration: 0.3)
+        XCTAssertTrue(close.isHittable)
+        let long = start.withOffset(CGVector(dx: 0, dy: 240))
+        start.press(forDuration: 0.1, thenDragTo: long, withVelocity: .slow, thenHoldForDuration: 0.2)
+        XCTAssertTrue(thumbnail.wait(for: \.isHittable, toEqual: true, timeout: timeout))
+    }
+
+    @MainActor
+    func testEmptyGalleryHidesThumbnails() {
+
+        let app = launch(
+            environment: ["MIA_TEST_BUILDING_URL": "MIAApp://building/42"],
+            additionalArguments: ["--mia-empty-gallery"]
+        )
+        assertFixtureDetail(in: app)
+        app.swipeUp()
+        XCTAssertFalse(app.buttons["building.gallery.thumbnail.0"].exists)
+    }
+
+    @MainActor
     func testAppearanceCanBeChangedAndPersistsAfterRelaunch() {
 
         let app = launch()

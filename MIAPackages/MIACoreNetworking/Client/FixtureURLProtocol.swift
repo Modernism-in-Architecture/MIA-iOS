@@ -78,6 +78,9 @@ final class FixtureURLProtocol: URLProtocol {
         case ("fixture.invalid", "/unavailable-preview.png"):
             return (404, "text/plain", Data())
 
+        case ("fixture.invalid", "/invalid-photo.png"):
+            return (200, "image/png", Data("Invalid image".utf8))
+
         default:
             return nil
         }
@@ -149,6 +152,17 @@ final class FixtureURLProtocol: URLProtocol {
     }
     """
 
+    private static let galleryImages: [String] = {
+
+        let house = "https://fixture.invalid/house.png"
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("--mia-empty-gallery") { return [] }
+        if arguments.contains("--mia-test-gallery") {
+            return [house, "https://fixture.invalid/unavailable-preview.png", house, "https://fixture.invalid/invalid-photo.png"]
+        }
+        return [house]
+    }()
+
     private static let buildingDetail = """
     {
       "data": {
@@ -163,9 +177,7 @@ final class FixtureURLProtocol: URLProtocol {
         "latitude": 51.84,
         "longitude": 12.23,
         "feedImage": "https://fixture.invalid/house.png",
-        "galleryImages": [
-          "https://fixture.invalid/house.png"
-        ],
+        "galleryImages": [\(galleryImages.map { "\"\($0)\"" }.joined(separator: ", "))],
         "subtitle": "Deterministic fixture detail",
         "todaysUse": "",
         "buildingType": "",
