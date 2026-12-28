@@ -36,6 +36,17 @@ final class BuildingGalleryTests: XCTestCase {
         XCTAssertEqual(geometry.clamped(drag, scale: 4), CGPoint(x: -600, y: 400))
     }
 
+    func testRotationPreservesVisibleImageCenter() {
+
+        let image = CGSize(width: 1600, height: 800)
+        let landscape = GalleryGeometry(viewport: CGSize(width: 800, height: 400), image: image)
+        let portrait = GalleryGeometry(viewport: CGSize(width: 400, height: 800), image: image)
+        let offset = CGPoint(x: 200, y: 120)
+        let rotated = portrait.reprojectedOffset(offset, from: landscape, scale: 4)
+        XCTAssertEqual(rotated, CGPoint(x: 100, y: 0))
+        XCTAssertEqual(landscape.reprojectedOffset(rotated, from: portrait, scale: 4), CGPoint(x: 200, y: 0))
+    }
+
     func testDoubleTapCentersDetailAndClampsEdges() {
 
         let viewport = CGSize(width: 400, height: 800)
@@ -82,6 +93,18 @@ final class BuildingGalleryTests: XCTestCase {
         var swipe = GallerySwipe(start: .zero, offset: 0, limit: 0, tolerance: 0.5)
         swipe.move(to: CGPoint(x: 120, y: 0))
         XCTAssertNil(swipe.pageStep(at: CGPoint(x: 90, y: 0)))
+    }
+
+    func testGradualReversalCancelsPagingInBothDirections() {
+
+        for direction: CGFloat in [-1, 1] {
+
+            var swipe = GallerySwipe(start: .zero, offset: 0, limit: 0, tolerance: 0.5)
+            for distance: CGFloat in [120, 115, 110, 105] {
+                swipe.move(to: CGPoint(x: direction * distance, y: 0))
+            }
+            XCTAssertNil(swipe.pageStep(at: CGPoint(x: direction * 100, y: 0)))
+        }
     }
 
     func testSmallFingerMovementDoesNotCancelEdgeSwipe() {

@@ -20,6 +20,8 @@ struct GalleryViewport: View {
     @State private var pinchScale: CGFloat?
     @State private var ignoreDrag = false
     @GestureState private var dragging = false
+    @GestureState
+    private var pinching = false
 
     var body: some View {
 
@@ -44,9 +46,14 @@ struct GalleryViewport: View {
             .onChange(of: dragging) { _, active in
                 if !active { finishDrag() }
             }
-            .onChange(of: proxy.size) { _, _ in
+            .onChange(of: pinching) { _, active in
+                if !active { pinchScale = nil }
+            }
+            .onChange(of: proxy.size) { previousSize, _ in
+
                 finishDrag()
-                offset = geometry.clamped(offset, scale: scale)
+                let previous = GalleryGeometry(viewport: previousSize, image: geometry.image)
+                offset = geometry.reprojectedOffset(offset, from: previous, scale: scale)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Photo \(position + 1) of \(count)")
@@ -102,6 +109,7 @@ struct GalleryViewport: View {
     private func pinch(_ geometry: GalleryGeometry) -> some Gesture {
 
         MagnifyGesture()
+            .updating($pinching) { _, active, _ in active = true }
             .onChanged { value in
                 guard image != nil else { return }
                 if pinchScale == nil {
