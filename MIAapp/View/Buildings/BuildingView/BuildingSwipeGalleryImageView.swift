@@ -1,49 +1,76 @@
-//
-//  BuildingSwipeGalleryImageView.swift
-//  MIAapp
-//
-//  Created by Sören Kirchner on 29.05.22.
-//
-
+import MIACoreNetworking
 import SwiftUI
-import MIACoreUI
 
 struct BuildingSwipeGalleryImageView: View {
-    
+
+    let url: URL
+    let position: Int
+    let count: Int
+    let changePage: (Int) -> Void
+    let toggleControls: () -> Void
+    @Binding
+    var dragDistance: CGFloat
+    let closeGallery: () -> Void
+
     @State
-    var galleryImage: URL
-    
-    @State
-    var currentScale: CGFloat = 1.0
-    
-    @GestureState
-    var scale: CGFloat = 1.0
-    
+    private var state: LoadingState<UIImage> = .loading
+
     var body: some View {
-        
-        Color.black
+
+        GalleryViewport(
+            image: image,
+            position: position,
+            count: count,
+            status: status,
+            changePage: changePage,
+            toggleControls: toggleControls,
+            dragDistance: $dragDistance,
+            closeGallery: closeGallery
+        )
             .overlay {
-                
-                MIAAsyncImageView(galleryImage, background: Color.black)
-                    .scaledToFit()
-                    .scaleEffect(currentScale * scale)
-                    .gesture(
-                        MagnificationGesture()
-                            .updating($scale, body: { (value, scale, transaction) in
-                                scale = value.magnitude
-                            })
-                            .onEnded{ self.currentScale = max(self.currentScale * $0, 0.25) }
-                    )
-                    .onTapGesture(count: 2) {
-                        self.currentScale = 1.0
-                    }
+                switch state {
+                case .loading:
+                    ProgressView()
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                case .error:
+                    Label("No image found", systemImage: "photo")
+                        .foregroundStyle(.white)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                case .success:
+                    EmptyView()
+                }
             }
-            .clipped()
+            .accessibilityIdentifier("building.gallery.page.\(position)")
+            .task(id: url) {
+                state = .loading
+                let result = await MIAClient.downloadImage(from: url)
+                guard !Task.isCancelled else { return }
+                switch result {
+                case .success(let image):
+                    state = .success(image)
+                case .failure:
+                    state = .error(.unknown)
+                }
+            }
+    }
+
+    private var image: UIImage? {
+
+        guard case .success(let image) = state else { return nil }
+        return image
+    }
+
+    private var status: String {
+
+        switch state {
+        case .loading:
+            return String(localized: "Loading")
+        case .error:
+            return String(localized: "No image found")
+        case .success:
+            return String(localized: "Photo")
+        }
     }
 }
-
-//struct BuildingSwipeGalleryImageView_Previews: PreviewProvider {
-//    static var previews: some View {
-//        BuildingSwipeGalleryImageView()
-//    }
-//}
