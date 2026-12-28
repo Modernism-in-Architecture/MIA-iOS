@@ -95,6 +95,18 @@ final class BuildingGalleryTests: XCTestCase {
         XCTAssertNil(swipe.pageStep(at: CGPoint(x: 90, y: 0)))
     }
 
+    func testGradualReversalCancelsPagingInBothDirections() {
+
+        for direction: CGFloat in [-1, 1] {
+
+            var swipe = GallerySwipe(start: .zero, offset: 0, limit: 0, tolerance: 0.5)
+            for distance: CGFloat in [120, 115, 110, 105] {
+                swipe.move(to: CGPoint(x: direction * distance, y: 0))
+            }
+            XCTAssertNil(swipe.pageStep(at: CGPoint(x: direction * 100, y: 0)))
+        }
+    }
+
     func testSmallFingerMovementDoesNotCancelEdgeSwipe() {
 
         var swipe = GallerySwipe(start: .zero, offset: 200, limit: 200, tolerance: 0.5)

@@ -71,7 +71,7 @@ struct GallerySwipe {
     let tolerance: CGFloat
     let allowsDismissal: Bool
 
-    private var previousX: CGFloat
+    private var furthestX: CGFloat
     private var reversed = false
     private(set) var isDismissing = false
     private var horizontal = false
@@ -83,7 +83,7 @@ struct GallerySwipe {
         self.limit = limit
         self.tolerance = tolerance
         self.allowsDismissal = allowsDismissal
-        previousX = start.x
+        furthestX = start.x
     }
 
     mutating func move(to point: CGPoint) {
@@ -97,11 +97,13 @@ struct GallerySwipe {
                 isDismissing = true
             }
         }
-        let delta = point.x - previousX
-        if abs(delta) > 6 && (previousX - start.x) * delta < 0 {
+        let retreat = point.x - furthestX
+        if abs(retreat) > 6 && (furthestX - start.x) * retreat < 0 {
             reversed = true
         }
-        previousX = point.x
+        if dx > abs(furthestX - start.x) {
+            furthestX = point.x
+        }
     }
 
     func dismissalDistance(at point: CGPoint) -> CGFloat {
