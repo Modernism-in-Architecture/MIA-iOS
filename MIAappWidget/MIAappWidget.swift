@@ -64,7 +64,7 @@ private extension Provider {
         var selection: [Building] = []
         let buildings = await getBuildings()
         selection.append(contentsOf: buildings.prefix(lastAmount))
-        selection.append(contentsOf: buildings[lastAmount...].shuffled().prefix(randomAmount))
+        selection.append(contentsOf: buildings.dropFirst(lastAmount).shuffled().prefix(randomAmount))
         return selection.shuffled()
     }
     
