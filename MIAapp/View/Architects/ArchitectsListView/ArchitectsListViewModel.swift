@@ -9,14 +9,15 @@ import Foundation
 import MIACore
 import MIACoreNetworking
 
+@MainActor
 class ArchitectsListViewModel: ObservableObject {
     
     @Published
     var state: LoadingState<[Architect]> = .loading
     
-    private var architectsManager = ArchitectsManager()
+    private let architectsManager = ArchitectsManager()
     
-    private var fetchTask: Task<Void, Error>?
+    private var fetchTask: Task<Void, Never>?
 }
 
 extension ArchitectsListViewModel {
@@ -27,7 +28,7 @@ extension ArchitectsListViewModel {
         
         fetchTask?.cancel()
         fetchTask = Task {
-            await fetch()
+            await performFetch()
         }
     }
 }
@@ -38,15 +39,14 @@ extension ArchitectsListViewModel {
         
         fetchTask?.cancel()
         fetchTask = Task {
-            await fetch()
+            await performFetch()
         }
     }
 }
 
-@MainActor
 private extension ArchitectsListViewModel {
     
-    func fetch() async {
+    func performFetch() async {
         
         do {
             

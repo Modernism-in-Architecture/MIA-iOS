@@ -7,7 +7,7 @@
 
 import Foundation
 
-public struct ArchitectDetail: Hashable {
+public struct ArchitectDetail: Hashable, Sendable {
     
     public let id: Int
     public let lastName: String

@@ -22,7 +22,10 @@ extension Double {
 }
 
 extension MapCameraPosition {
-    static let leipzig = MapCameraPosition.camera(.init(centerCoordinate: .leipzig, distance: .defaultCameraDistance))
+
+    static var leipzig: MapCameraPosition {
+        .camera(.init(centerCoordinate: .leipzig, distance: .defaultCameraDistance))
+    }
 }
 
 extension CLLocationCoordinate2D {

@@ -82,7 +82,7 @@ extension MIAClient {
             return .failure(.InternalError(.init(message: "Image Url corrupted")))
         }
         
-        if let image = ImageCacheManager.instance.get(url: url) {
+        if let image = await ImageCacheManager.instance.get(url: url) {
             return .success(image)
         }
         
@@ -96,7 +96,7 @@ extension MIAClient {
                 return .failure(.InternalError(GenericError(message: "Image data corrupted")))
             }
             let expirationDate = MIAClient.getExpireDate(response: clientResult.respone)
-            ImageCacheManager.instance.add(image: newImage, for: url, until: expirationDate)
+            await ImageCacheManager.instance.add(image: newImage, for: url, until: expirationDate)
             return .success(newImage)
             
         case .failure(let error):

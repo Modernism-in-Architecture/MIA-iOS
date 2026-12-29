@@ -8,7 +8,7 @@
 import Foundation
 import MIACore
 
-public class ArchitectsManager {
+public final class ArchitectsManager: Sendable {
     
     let mapper = ArchitectsMapper()
     

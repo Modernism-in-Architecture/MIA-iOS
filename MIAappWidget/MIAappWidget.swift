@@ -26,7 +26,7 @@ extension Provider: TimelineProvider {
         return .placeholder
     }
 
-    func getSnapshot(in context: Context, completion: @escaping (SimpleEntry) -> ()) {
+    func getSnapshot(in context: Context, completion: @escaping @Sendable (SimpleEntry) -> Void) {
         
         Task {
             
@@ -35,7 +35,7 @@ extension Provider: TimelineProvider {
         }
     }
 
-    func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> ()) {
+    func getTimeline(in context: Context, completion: @escaping @Sendable (Timeline<Entry>) -> Void) {
         
         Task {
             
@@ -64,7 +64,7 @@ private extension Provider {
         var selection: [Building] = []
         let buildings = await getBuildings()
         selection.append(contentsOf: buildings.prefix(lastAmount))
-        selection.append(contentsOf: buildings[lastAmount...].shuffled().prefix(randomAmount))
+        selection.append(contentsOf: buildings.dropFirst(lastAmount).shuffled().prefix(randomAmount))
         return selection.shuffled()
     }
     

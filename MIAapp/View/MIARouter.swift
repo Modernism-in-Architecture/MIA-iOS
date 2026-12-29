@@ -37,6 +37,7 @@ final class MIARouter: ObservableObject {
         case architect(id: Int)
         case building(id: Int)
 
+        @MainActor
         @ViewBuilder
         var view: some View {
 
