@@ -64,6 +64,38 @@ final class BuildingFetchingTests: XCTestCase {
     }
 
     @MainActor
+    func testOlderDetailSuccessCannotReplaceNewerFailure() async {
+
+        let fetcher = DelayedDetailFetcher()
+        let model = BuildingViewModel(buildingFetcher: fetcher)
+        let oldRequest = Task { await model.fetchData(for: 42) }
+        await fetcher.waitForFirstRequest()
+        await model.fetchData(for: 43)
+        await fetcher.finishFirstRequest()
+        await oldRequest.value
+        guard case .error(.network) = model.detail else {
+            return XCTFail("The newer failure must remain visible")
+        }
+    }
+
+    @MainActor
+    func testCancelledDetailFailureCannotReplaceNewerSuccess() async {
+
+        let fetcher = DelayedDetailFetcher()
+        let model = BuildingViewModel(buildingFetcher: fetcher)
+        let oldRequest = Task { await model.fetchData(for: 43) }
+        await fetcher.waitForFirstRequest()
+        oldRequest.cancel()
+        await model.fetchData(for: 42)
+        await fetcher.finishFirstRequest()
+        await oldRequest.value
+        guard case .success(let detail) = model.detail else {
+            return XCTFail("The newer detail must remain visible")
+        }
+        XCTAssertEqual(detail.id, 42)
+    }
+
+    @MainActor
     func testListAndDetailLoadingSuccess() async throws {
 
         let fetcher = StubBuildingFetcher()
@@ -171,6 +203,39 @@ final class BuildingFetchingTests: XCTestCase {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [HTTPFixtureProtocol.self]
         return URLSession(configuration: configuration)
+    }
+}
+
+private actor DelayedDetailFetcher: BuildingFetching {
+
+    private let started = AsyncStream<Void>.makeStream()
+    private let resume = AsyncStream<Void>.makeStream()
+    private var isFirstRequest = true
+
+    func waitForFirstRequest() async {
+
+        var iterator = started.stream.makeAsyncIterator()
+        _ = await iterator.next()
+    }
+
+    func finishFirstRequest() {
+        resume.continuation.finish()
+    }
+
+    func getBuildings() async throws(ManagerError) -> [Building] {
+        []
+    }
+
+    func getBuildingDetail(for id: Int) async throws(ManagerError) -> BuildingDetail {
+
+        if isFirstRequest {
+
+            isFirstRequest = false
+            started.continuation.finish()
+            var iterator = resume.stream.makeAsyncIterator()
+            _ = await iterator.next()
+        }
+        return try await StubBuildingFetcher(shouldFail: id == 43).getBuildingDetail(for: id)
     }
 }
 
