@@ -6,34 +6,29 @@
 //
 
 import UIKit
-import OSLog
 
-public class ImageCacheManager {
+public actor ImageCacheManager {
 
-    nonisolated(unsafe) static let instance = ImageCacheManager()
+    static let instance = ImageCacheManager()
     private init() {}
 
-    private var cache: NSCache<NSString, WrappedImage> = {
-        
-        var cache = NSCache<NSString, WrappedImage>()
+    private let cache: NSCache<NSString, WrappedImage> = {
+
+        let cache = NSCache<NSString, WrappedImage>()
         cache.countLimit = MIADefaults.ImageCache.countLimit
         cache.totalCostLimit = MIADefaults.ImageCache.totalCostLimit
         return cache
     }()
 
     func add(image: UIImage, for url: URL, until expirationDate: Date) {
-        
-//        Logger.cache.debug("Save image for url: \(url)")
-        
+
         let cacheObject = WrappedImage(image: image, expirationDate: expirationDate)
         let key = NSString(string: url.absoluteString)
         cache.setObject(cacheObject, forKey: key)
     }
 
     func get(url: URL) -> UIImage? {
-        
-//        Logger.cache.debug("get image for url: \(url)")
-        
+
         let key = NSString(string: url.absoluteString)
         
         guard let wrappedImage = cache.object(forKey: key) else {
@@ -48,7 +43,7 @@ public class ImageCacheManager {
     }
 }
 
-class WrappedImage {
+private final class WrappedImage {
     
     let image: UIImage
     let expirationDate: Date
