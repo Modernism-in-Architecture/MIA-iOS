@@ -8,10 +8,8 @@
 import Foundation
 import MapKit
 
-public class ArchitectsMapper {
-    
-    let buildingsMapper = BuildingsMapper()
-    
+public final class ArchitectsMapper: Sendable {
+
     public init() {}
     
     public func map(_ model: APIArchitects) -> [Architect] {

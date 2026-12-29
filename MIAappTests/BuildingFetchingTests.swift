@@ -8,6 +8,23 @@ import XCTest
 
 final class BuildingFetchingTests: XCTestCase {
 
+    func testArchitectMappingPreservesNameAndRendersMarkdown() async throws {
+
+        let session = FixtureURLProtocol.makeSession()
+        defer { session.finishTasksAndInvalidate() }
+        let mapper = ArchitectsMapper()
+        let list = try await session.data(from: XCTUnwrap(URL(string: "https://modernism-in-architecture.org/api/v1/architects")))
+        let architects = mapper.map(try JSONDecoder().decode(APIArchitects.self, from: list.0))
+        XCTAssertEqual(architects.first?.fullName, "Gropius, Walter")
+
+        let detail = try await session.data(from: XCTUnwrap(URL(string: "https://modernism-in-architecture.org/api/v1/architects/7")))
+        let json = String(decoding: detail.0, as: UTF8.self)
+            .replacingOccurrences(of: #""descriptionMarkdown": """#, with: #""descriptionMarkdown": "**Bauhaus**""#)
+        let model = mapper.map(try JSONDecoder().decode(APIArchitectDetail.self, from: Data(json.utf8)))
+        XCTAssertEqual(model.id, 7)
+        XCTAssertEqual(String(model.attributedDescription.characters), "Bauhaus")
+    }
+
     func testHTTPResponses() async throws {
 
         let session = fixtureSession()
