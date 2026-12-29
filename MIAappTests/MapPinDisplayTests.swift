@@ -1,9 +1,19 @@
 import MapKit
 import MIACore
+import SwiftUI
 import XCTest
 @testable import MIA
 
 final class MapPinDisplayTests: XCTestCase {
+
+    @MainActor
+    func testLeipzigFallbackCamera() throws {
+
+        let camera = try XCTUnwrap(MapCameraPosition.leipzig.camera)
+        XCTAssertEqual(camera.centerCoordinate.latitude, 51.378277, accuracy: 0.000001)
+        XCTAssertEqual(camera.centerCoordinate.longitude, 12.362067, accuracy: 0.000001)
+        XCTAssertEqual(camera.distance, 1_000, accuracy: 0.01)
+    }
 
     @MainActor
     func testViewportIncludesHalfAScreenOfPaddingOnEachSide() {
