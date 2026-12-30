@@ -10,10 +10,18 @@ public enum CatalogSearch {
         case failed
     }
 
+    public struct ArchitectCounts: Equatable, Sendable {
+
+        public let buildings: Int
+        public let cities: Int
+        public let countries: Int
+    }
+
     public struct Result: Sendable {
 
         public let buildings: [Building]
         public let architects: [Architect]
+        public let architectCounts: [Int: ArchitectCounts]
         public let buildingAvailability: Availability
         public let architectAvailability: Availability
         public let isQueryEmpty: Bool
@@ -38,6 +46,7 @@ public enum CatalogSearch {
             return Result(
                 buildings: [],
                 architects: [],
+                architectCounts: [:],
                 buildingAvailability: buildingAvailability,
                 architectAvailability: architectAvailability,
                 isQueryEmpty: true,
@@ -78,14 +87,72 @@ public enum CatalogSearch {
             }
         }
 
+        let architectHits = orderedHits(architectItems, direct: directArchitectIDs, associated: associatedArchitectIDs)
+        let counts = buildingAvailability == .loaded
+            ? catalogCounts(for: architectHits, in: buildingItems)
+            : [:]
+
         return Result(
             buildings: orderedHits(buildingItems, direct: directBuildingIDs, associated: associatedBuildingIDs),
-            architects: orderedHits(architectItems, direct: directArchitectIDs, associated: associatedArchitectIDs),
+            architects: architectHits,
+            architectCounts: counts,
             buildingAvailability: buildingAvailability,
             architectAvailability: architectAvailability,
             isQueryEmpty: false,
             prefersArchitectsFirst: !directArchitectIDs.isEmpty
         )
+    }
+
+    private struct City: Hashable {
+
+        let name: String
+        let country: String
+    }
+
+    private struct Associations {
+
+        var buildingIDs = Set<Int>()
+        var cities = Set<City>()
+        var countries = Set<String>()
+    }
+
+    private static func catalogCounts(for architects: [Architect], in buildings: [Building]) -> [Int: ArchitectCounts] {
+
+        guard !architects.isEmpty else { return [:] }
+
+        let hitIDs = Set(architects.map(\.id))
+        var associations: [Int: Associations] = [:]
+        for building in buildings {
+
+            let participants = hitIDs.intersection(building.architectIDs)
+            guard !participants.isEmpty else { continue }
+
+            let country = normalized(building.country)
+            let city = normalized(building.city)
+            for id in participants {
+
+                guard associations[id, default: Associations()].buildingIDs.insert(building.id).inserted else {
+                    continue
+                }
+                guard !country.isEmpty else { continue }
+                associations[id, default: Associations()].countries.insert(country)
+                if !city.isEmpty {
+                    associations[id, default: Associations()].cities.insert(City(name: city, country: country))
+                }
+            }
+        }
+
+        var counts: [Int: ArchitectCounts] = [:]
+        for id in hitIDs {
+
+            let places = associations[id] ?? Associations()
+            counts[id] = ArchitectCounts(
+                buildings: places.buildingIDs.count,
+                cities: places.cities.count,
+                countries: places.countries.count
+            )
+        }
+        return counts
     }
 
     private static func orderedHits<Item: Identifiable>(

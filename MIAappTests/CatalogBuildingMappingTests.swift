@@ -45,6 +45,23 @@ struct CatalogBuildingMappingTests {
         #expect(building.architectIDs.isEmpty)
     }
 
+    @Test
+    func keepsBuildingsWithMissingOrNullLocations() throws {
+
+        let json = """
+        {"data": [{
+            "id": 71, "name": "House", "yearOfConstruction": "1926",
+            "city": null, "latitude": 51.8, "longitude": 12.2,
+            "feedImage": "https://fixture.invalid/house.png", "architects": [{"id": 12}]
+        }]}
+        """
+        let response = try JSONDecoder().decode(APIBuildings.self, from: Data(json.utf8))
+        let building = try #require(BuildingsMapper().map(response).first)
+        #expect(building.city.isEmpty)
+        #expect(building.country.isEmpty)
+        #expect(building.architectIDs == [12])
+    }
+
     private func mappedBuildings(from fixture: String) throws -> [Building] {
 
         let bundle = Bundle(for: CatalogFixtureBundleToken.self)

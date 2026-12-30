@@ -39,8 +39,8 @@ extension APIBuildings {
             id = try container.decode(Int.self, forKey: .id)
             name = try container.decode(String.self, forKey: .name)
             yearOfConstruction = try container.decode(String.self, forKey: .yearOfConstruction)
-            city = try container.decode(String.self, forKey: .city)
-            country = try container.decode(String.self, forKey: .country)
+            city = try container.decodeIfPresent(String.self, forKey: .city) ?? ""
+            country = try container.decodeIfPresent(String.self, forKey: .country) ?? ""
             latitude = try container.decode(Double.self, forKey: .latitude)
             longitude = try container.decode(Double.self, forKey: .longitude)
             feedImage = try container.decode(URL.self, forKey: .feedImage)
