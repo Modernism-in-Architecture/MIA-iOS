@@ -145,6 +145,46 @@ final class CatalogSearchFlowTests: XCTestCase {
     }
 
     @MainActor
+    func testCountryFlagsPersistAndKeepLongResultsAccessible() {
+
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "--mia-ui-testing", "--mia-compare-flags", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"
+        ]
+        app.launchEnvironment["MIA_TEST_HOME_CARD_DEFAULTS_SUITE"] = UUID().uuidString
+        for expected in ["0", "1", "0"] {
+
+            app.launch()
+            let settings = app.buttons["home.settings"]
+            XCTAssertTrue(settings.waitForExistence(timeout: timeout))
+            settings.tap()
+            let toggle = app.switches["catalog.search.countryFlags"]
+            XCTAssertTrue(toggle.waitForExistence(timeout: timeout))
+            XCTAssertEqual(toggle.value as? String, expected)
+            if expected == "1" {
+                attachScreenshot(of: app, named: "settings-country-flags")
+            }
+            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
+            XCTAssertEqual(toggle.value as? String, expected == "0" ? "1" : "0")
+            app.buttons["home.settings.done"].tap()
+
+            openSearch(in: app).typeText("Bajina")
+            let building = result("catalog.search.building.42", in: app)
+            XCTAssertTrue(building.waitForExistence(timeout: timeout))
+            XCTAssertTrue(building.label.contains("Bajina Bašta (Бајина Башта), Serbia"), building.label)
+            if expected == "1" {
+                attachScreenshot(of: app, named: "flags-off")
+            } else {
+                attachScreenshot(of: app, named: "flags-on")
+            }
+            building.tap()
+            XCTAssertTrue(app.staticTexts["building.detail.title"].waitForExistence(timeout: timeout))
+            app.terminate()
+        }
+    }
+
+    @MainActor
     private func launch(additionalArguments: [String] = []) -> XCUIApplication {
 
         let app = XCUIApplication()

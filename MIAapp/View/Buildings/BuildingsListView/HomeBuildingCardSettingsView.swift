@@ -14,6 +14,9 @@ struct HomeBuildingCardSettingsView: View {
     @AppStorage(AppAppearance.storageKey, store: AppAppearance.settingsStore)
     private var appearance: AppAppearance = .system
 
+    @AppStorage(CatalogCountryFlag.storageKey, store: AppAppearance.settingsStore)
+    private var showsFlags = false
+
     var body: some View {
 
         NavigationStack {
@@ -30,6 +33,10 @@ struct HomeBuildingCardSettingsView: View {
                 .accessibilityValue(Text(appearance.title))
                 .accessibilityIdentifier("app.appearance")
                 .listRowBackground(Color.miaCardSurface)
+
+                Toggle("Country flags", isOn: $showsFlags)
+                    .accessibilityIdentifier("catalog.search.countryFlags")
+                    .listRowBackground(Color.miaCardSurface)
 
                 Picker("Building Cards", selection: $displayMode) {
 

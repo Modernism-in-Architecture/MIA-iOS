@@ -2,8 +2,21 @@ import MapKit
 import MIACore
 import MIACoreNetworking
 import Testing
+@testable import MIA
 
 struct CatalogSearchTests {
+
+    @Test
+    func flagsRequireAnExactKnownCountryName() {
+
+        #expect(CatalogCountryFlag.flag(for: "  gERMANY ") == "🇩🇪")
+        #expect(CatalogCountryFlag.flag(for: "United   Kingdom") == "🇬🇧")
+        #expect(CatalogCountryFlag.flag(for: "USA") == "🇺🇸")
+        #expect(CatalogCountryFlag.flag(for: "Bosnia and Herzegovina") == "🇧🇦")
+        for country in ["", "  ", "Congo", "German", "West Germany", "DE", "Unknown"] {
+            #expect(CatalogCountryFlag.flag(for: country) == nil)
+        }
+    }
 
     @Test
     func matchesBuildingNameWithCaseAndDiacriticFolding() {

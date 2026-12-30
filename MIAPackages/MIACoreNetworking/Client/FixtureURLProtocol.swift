@@ -91,6 +91,9 @@ final class FixtureURLProtocol: URLProtocol {
         let testsThumbnails = ProcessInfo.processInfo.arguments.contains("--mia-test-catalog-thumbnails")
         let failsMapImage = ProcessInfo.processInfo.arguments.contains("--mia-fail-map-image")
         let previewPath = testsThumbnails ? "catalog-preview.png" : "house.png"
+        let comparesFlags = ProcessInfo.processInfo.arguments.contains("--mia-compare-flags")
+        let city = comparesFlags ? "Bajina Bašta (Бајина Башта)" : "Dessau"
+        let country = comparesFlags ? "Serbia" : "Germany"
         let otherBuildings = testsThumbnails ? thumbnailBuildings : fixtureLibrary
 
         return """
@@ -100,8 +103,8 @@ final class FixtureURLProtocol: URLProtocol {
           "id": 42,
           "name": "Fixture House",
           "yearOfConstruction": "1929",
-          "city": "Dessau",
-          "country": "Germany",
+          "city": "\(city)",
+          "country": "\(country)",
           "architects": [{"id": 7, "firstName": "Walter", "lastName": "Gropius"}],
           "latitude": 51.84,
           "longitude": 12.23,
