@@ -10,6 +10,9 @@ struct CatalogSearchView: View {
     @EnvironmentObject
     private var architectsViewModel: ArchitectsListViewModel
 
+    @AppStorage(CatalogCountryFlag.storageKey, store: AppAppearance.settingsStore)
+    private var showsFlags = false
+
     let query: String
 
     var body: some View {
@@ -104,7 +107,8 @@ struct CatalogSearchView: View {
                             VStack(alignment: .leading) {
 
                                 Text(building.name)
-                                Text("\(building.city), \(building.country)")
+                                location(for: building)
+                                    .accessibilityLabel(Text("\(building.city), \(building.country)"))
                                     .font(.subheadline)
                                     .foregroundStyle(.secondary)
                             }
@@ -116,6 +120,16 @@ struct CatalogSearchView: View {
                 }
             }
         }
+    }
+
+    private func location(for building: Building) -> Text {
+
+        if showsFlags,
+           let flag = CatalogCountryFlag.flag(for: building.country) {
+
+            return Text("\(building.city), \(flag)\u{00A0}\(building.country)")
+        }
+        return Text("\(building.city), \(building.country)")
     }
 
     @ViewBuilder
