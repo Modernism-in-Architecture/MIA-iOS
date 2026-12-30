@@ -52,8 +52,8 @@ private extension BuildingDetailSuccessView {
                 details
                     .padding()
             }
+            .padding(.top, 10)
         }
-        .padding(.top, 10)
         .navigationTitle(buildingDetail.name)
         .toolbar {
             
