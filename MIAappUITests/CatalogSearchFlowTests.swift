@@ -19,6 +19,7 @@ final class CatalogSearchFlowTests: XCTestCase {
         let architect = result("catalog.search.architect.7", in: app)
         XCTAssertTrue(building.waitForExistence(timeout: timeout), app.debugDescription)
         XCTAssertTrue(architect.exists)
+        XCTAssertTrue(architect.label.contains("1 building, 1 city, 1 country"), architect.label)
         attachScreenshot(of: app, named: "search-dessau")
 
         building.tap()
@@ -47,6 +48,8 @@ final class CatalogSearchFlowTests: XCTestCase {
         XCTAssertTrue(architect.waitForExistence(timeout: timeout), app.debugDescription)
         XCTAssertTrue(building.exists)
         XCTAssertLessThan(architect.frame.minY, building.frame.minY)
+        XCTAssertTrue(architect.label.contains("1 building, 1 city, 1 country"), architect.label)
+        let originalPosition = architect.frame.minY
         attachScreenshot(of: app, named: "search-walter-gropius")
 
         architect.tap()
@@ -57,6 +60,8 @@ final class CatalogSearchFlowTests: XCTestCase {
 
         XCTAssertTrue(architect.waitForExistence(timeout: timeout), app.debugDescription)
         XCTAssertEqual(app.searchFields.firstMatch.value as? String, "Walter Gropius")
+        XCTAssertEqual(architect.frame.minY, originalPosition, accuracy: 1)
+        XCTAssertTrue(architect.label.contains("1 building, 1 city, 1 country"), architect.label)
         let close = app.buttons["Close"].firstMatch
         XCTAssertTrue(close.waitForExistence(timeout: timeout), app.debugDescription)
         close.tap()
@@ -104,6 +109,37 @@ final class CatalogSearchFlowTests: XCTestCase {
         let noResults = app.descendants(matching: .any)["catalog.search.no-results"].firstMatch
         XCTAssertTrue(noResults.waitForExistence(timeout: timeout), app.debugDescription)
         attachScreenshot(of: app, named: "surface-search-no-results")
+    }
+
+    @MainActor
+    func testArchitectCountsAppearAfterRetryingBuildingList() {
+
+        let app = launch(additionalArguments: ["--mia-fail-first-buildings"])
+        XCTAssertTrue(app.staticTexts["Network Error"].waitForExistence(timeout: timeout))
+        openSearch(in: app).typeText("Walter Gropius")
+        let architect = result("catalog.search.architect.7", in: app)
+        XCTAssertTrue(architect.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertTrue(architect.isHittable)
+        XCTAssertEqual(architect.label, "Gropius, Walter")
+        app.buttons["Retry loading buildings"].tap()
+        XCTAssertTrue(result("catalog.search.building.42", in: app).waitForExistence(timeout: timeout))
+        XCTAssertTrue(architect.label.contains("1 building, 1 city, 1 country"), architect.label)
+    }
+
+    @MainActor
+    func testArchitectCountsWrapAtAccessibilityTextSize() {
+
+        let app = launch(additionalArguments: [
+            "-UIPreferredContentSizeCategoryName",
+            "UICTContentSizeCategoryAccessibilityM"
+        ])
+        openSearch(in: app).typeText("Walter Gropius")
+        let architect = result("catalog.search.architect.7", in: app)
+        XCTAssertTrue(architect.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertTrue(architect.label.contains("Gropius, Walter"))
+        XCTAssertTrue(architect.label.contains("1 building, 1 city, 1 country"), architect.label)
+        XCTAssertGreaterThan(architect.frame.height, 100)
+        attachScreenshot(of: app, named: "search-architect-large-text")
     }
 
     @MainActor

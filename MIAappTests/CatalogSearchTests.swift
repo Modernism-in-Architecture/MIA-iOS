@@ -33,7 +33,70 @@ struct CatalogSearchTests {
 
         #expect(result.buildings.map(\.id) == [42, 41])
         #expect(result.architects.map(\.id) == [8, 12])
+        #expect(result.architectCounts[12]?.buildings == 2)
+        #expect(result.architectCounts[8]?.buildings == 1)
+        #expect(result.architectCounts[12]?.cities == 1)
+        #expect(result.architectCounts[12]?.countries == 1)
+        #expect(result.architectCounts[999] == nil)
         #expect(result.prefersArchitectsFirst == false)
+    }
+
+    @Test
+    func keepsCatalogCountsStableAcrossPlaceAndNameQueries() throws {
+
+        let buildings = [
+            building(1, city: "Dessau", country: "Germany", architectIDs: [12, 12, 8]),
+            building(1, city: "Dessau", country: "Germany", architectIDs: [12]),
+            building(2, city: "Berlin", country: "Germany", architectIDs: [12]),
+            building(3, city: " BÉRLIN ", country: " germany ", architectIDs: [12])
+        ]
+        let architects = [
+            architect(12),
+            Architect(id: 8, lastName: "Other", firstName: "Jane", fullName: "Other, Jane")
+        ]
+        let place = CatalogSearch.search("Dessau", buildings: .success(buildings), architects: .success(architects))
+        let name = CatalogSearch.search("Example", buildings: .success(buildings), architects: .success(architects))
+
+        #expect(place.buildings.map(\.id) == [1])
+        #expect(name.buildings.map(\.id) == [1, 2, 3])
+        let counts = try #require(place.architectCounts[12])
+        #expect(counts.buildings == 3)
+        #expect(counts.cities == 2)
+        #expect(counts.countries == 1)
+        #expect(name.architectCounts[12] == counts)
+        #expect(place.architectCounts[8]?.buildings == 1)
+        #expect(name.architectCounts[8] == nil)
+    }
+
+    @Test
+    func countsCityCountryPairsAndOnlyKnownLocations() throws {
+
+        let buildings = [
+            building(1, city: "Frankfurt", country: "Germany", architectIDs: [12]),
+            building(2, city: "Frankfurt", country: "USA", architectIDs: [12]),
+            building(3, city: "Paris", country: " \t", architectIDs: [12]),
+            building(4, city: "  ", country: "France", architectIDs: [12]),
+            building(5, architectIDs: [12])
+        ]
+        let result = CatalogSearch.search("Example", buildings: .success(buildings), architects: .success([architect(12)]))
+        let counts = try #require(result.architectCounts[12])
+        #expect(counts.buildings == 5)
+        #expect(counts.cities == 2)
+        #expect(counts.countries == 3)
+    }
+
+    @Test
+    func distinguishesUnavailableCountsFromZeroAssociations() throws {
+
+        let architects = [architect(12)]
+        let loading = CatalogSearch.search("Example", buildings: .loading, architects: .success(architects))
+        let loaded = CatalogSearch.search("Example", buildings: .success([]), architects: .success(architects))
+        #expect(loading.architects.map(\.id) == [12])
+        #expect(loading.architectCounts[12] == nil)
+        let counts = try #require(loaded.architectCounts[12])
+        #expect(counts.buildings == 0)
+        #expect(counts.cities == 0)
+        #expect(counts.countries == 0)
     }
 
     @Test
@@ -112,6 +175,7 @@ struct CatalogSearchTests {
         #expect(result.buildings.isEmpty)
         #expect(result.architects.map(\.id) == [12])
         #expect(result.buildingAvailability == .failed)
+        #expect(result.architectCounts[12] == nil)
         #expect(result.architectAvailability == .loaded)
         #expect(result.isComplete == false)
     }

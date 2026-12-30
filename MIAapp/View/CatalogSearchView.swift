@@ -43,12 +43,12 @@ struct CatalogSearchView: View {
 
                     if results.prefersArchitectsFirst {
 
-                        architectSection(results.architects)
+                        architectSection(results)
                         buildingSection(results.buildings)
                     } else {
 
                         buildingSection(results.buildings)
-                        architectSection(results.architects)
+                        architectSection(results)
                     }
                 }
                 .scrollContentBackground(.hidden)
@@ -119,19 +119,50 @@ struct CatalogSearchView: View {
     }
 
     @ViewBuilder
-    private func architectSection(_ architects: [Architect]) -> some View {
+    private func architectSection(_ results: CatalogSearch.Result) -> some View {
 
-        if !architects.isEmpty {
+        if !results.architects.isEmpty {
 
             Section("Architects") {
 
-                ForEach(architects) { architect in
+                ForEach(results.architects) { architect in
 
-                    NavigationLink(architect.fullName, value: MIARouter.DetailsRoute.architect(id: architect.id))
-                        .listRowBackground(Color.miaCardSurface)
-                        .accessibilityIdentifier("catalog.search.architect.\(architect.id)")
+                    NavigationLink(value: MIARouter.DetailsRoute.architect(id: architect.id)) {
+
+                        VStack(alignment: .leading) {
+
+                            Text(architect.fullName)
+                            if let counts = results.architectCounts[architect.id] {
+                                countLabels(counts)
+                            }
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .listRowBackground(Color.miaCardSurface)
+                    .accessibilityIdentifier("catalog.search.architect.\(architect.id)")
                 }
             }
         }
+    }
+
+    private func countLabels(_ counts: CatalogSearch.ArchitectCounts) -> some View {
+
+        let buildings = counts.buildings == 1 ? Text("1 building") : Text("\(counts.buildings) buildings")
+        let cities = counts.cities == 1 ? Text("1 city") : Text("\(counts.cities) cities")
+        let countries = counts.countries == 1 ? Text("1 country") : Text("\(counts.countries) countries")
+
+        return ViewThatFits(in: .horizontal) {
+
+            Text("\(buildings) · \(cities) · \(countries)")
+                .fixedSize(horizontal: true, vertical: false)
+            VStack(alignment: .leading, spacing: 2) {
+                buildings
+                cities
+                countries
+            }
+        }
+        .font(.subheadline)
+        .foregroundStyle(.secondary)
+        .accessibilityLabel(Text("\(buildings), \(cities), \(countries)"))
     }
 }
