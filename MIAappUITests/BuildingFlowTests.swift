@@ -192,7 +192,7 @@ final class BuildingFlowTests: XCTestCase {
     }
 
     @MainActor
-    func testHomeCardModeDefaultsToPhotoAndPersistsClassicAfterRelaunch() {
+    func testHomeCardModeDefaultsToPhotoAndPersistsAfterRelaunch() {
 
         let app = launch(environment: ["MIA_TEST_FAVORITE_IDS": "42"])
         let photoLocation = app.staticTexts["buildings.location.textOnPhoto.42"]
@@ -220,7 +220,29 @@ final class BuildingFlowTests: XCTestCase {
         XCTAssertTrue(classicLocation.waitForExistence(timeout: timeout), app.debugDescription)
         XCTAssertFalse(photoLocation.exists)
 
+        let glassLocation = app.staticTexts["buildings.location.glassCaption.42"]
+        app.buttons["home.favorites.filter"].tap()
+        XCTAssertFalse(otherBuilding.exists)
+        chooseHomeCardSetting("Glass Caption", in: app)
+        XCTAssertTrue(glassLocation.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertFalse(otherBuilding.exists)
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(glassLocation.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertFalse(classicLocation.exists)
+
+        let wideLocation = app.staticTexts["buildings.location.photoFocusWide.42"]
+        chooseHomeCardSetting("Photo Focus Wide", in: app)
+        XCTAssertTrue(wideLocation.waitForExistence(timeout: timeout), app.debugDescription)
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(wideLocation.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertFalse(glassLocation.exists)
+
         chooseHomeCardSetting("Photo Focus", in: app)
+        XCTAssertTrue(photoLocation.waitForExistence(timeout: timeout), app.debugDescription)
+        app.terminate()
+        app.launch()
         XCTAssertTrue(photoLocation.waitForExistence(timeout: timeout), app.debugDescription)
         XCTAssertFalse(classicLocation.exists)
         buildingRow(in: app).tap()
@@ -235,10 +257,14 @@ final class BuildingFlowTests: XCTestCase {
             additionalArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         )
         XCTAssertTrue(buildingRow(in: app).waitForExistence(timeout: timeout))
-        for mode in ["textOnPhoto", "classic"] {
+        for mode in ["textOnPhoto", "photoFocusWide", "classic", "glassCaption"] {
 
-            if mode == "classic" {
+            if mode == "photoFocusWide" {
+                chooseHomeCardSetting("Photo Focus Wide", in: app)
+            } else if mode == "classic" {
                 chooseHomeCardSetting("Image & Text", in: app)
+            } else if mode == "glassCaption" {
+                chooseHomeCardSetting("Glass Caption", in: app)
             }
             let favorite = app.buttons["Fixture House, Dessau, Germany"]
             let other = app.buttons["Fixture Library, Berlin, Germany"]
@@ -538,6 +564,9 @@ final class BuildingFlowTests: XCTestCase {
         let done = app.buttons["home.settings.done"]
         XCTAssertTrue(done.waitForExistence(timeout: timeout), app.debugDescription)
         let button = app.buttons[label]
+        if !button.exists && !app.staticTexts[label].exists {
+            app.swipeUp()
+        }
         let option = button.exists ? button : app.staticTexts[label]
         XCTAssertTrue(option.waitForExistence(timeout: timeout), app.debugDescription)
         option.tap()

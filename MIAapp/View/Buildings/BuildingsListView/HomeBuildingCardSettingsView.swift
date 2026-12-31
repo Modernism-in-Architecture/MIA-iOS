@@ -35,8 +35,12 @@ struct HomeBuildingCardSettingsView: View {
 
                     Text("Photo Focus")
                         .tag(HomeBuildingCardDisplayMode.textOnPhoto)
+                    Text("Photo Focus Wide")
+                        .tag(HomeBuildingCardDisplayMode.photoFocusWide)
                     Text("Image & Text")
                         .tag(HomeBuildingCardDisplayMode.classic)
+                    Text("Glass Caption")
+                        .tag(HomeBuildingCardDisplayMode.glassCaption)
                 }
                 .pickerStyle(.inline)
                 .listRowBackground(Color.miaCardSurface)
