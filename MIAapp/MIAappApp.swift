@@ -10,38 +10,50 @@ import SwiftUI
 @main
 struct MIAappApp: App {
 
+    var body: some Scene {
+        Self.mainWindow(content: AppRootView())
+    }
+
+    // SwiftUI can evaluate the window content on its asynchronous rendering thread.
+    private nonisolated static func mainWindow(content: AppRootView) -> some Scene {
+
+        WindowGroup {
+            content
+        }
+    }
+}
+
+private struct AppRootView: View {
+
     @AppStorage(AppAppearance.storageKey, store: AppAppearance.settingsStore)
     private var appearance: AppAppearance = .system
 
     @StateObject
     var tabController = TabController()
-    
+
     @StateObject
     var router = MIARouter()
-    
+
     @StateObject
     var buildingsListViewModel = BuildingsListViewModel()
-    
+
     @StateObject
     var architectsListViewModel = ArchitectsListViewModel()
-    
+
     @StateObject
     var cloudKitBookmarksController = BookmarksViewModel()
-    
-    var body: some Scene {
-        
-        WindowGroup {
-            
-            #if DEBUG
-            if TestLaunch.isUnitTestHost {
-                Color.clear
-            } else {
-                appContent
-            }
-            #else
+
+    var body: some View {
+
+        #if DEBUG
+        if TestLaunch.isUnitTestHost {
+            Color.clear
+        } else {
             appContent
-            #endif
         }
+        #else
+        appContent
+        #endif
     }
 
     private var appContent: some View {
