@@ -9,6 +9,7 @@ import MapKit
 import OSLog
 import SwiftUI
 import MIACore
+import MIACoreNetworking
 import MIACoreUI
 
 // MARK: - BuildingDetailSuccessView
@@ -23,6 +24,9 @@ struct BuildingDetailSuccessView: View {
     @EnvironmentObject
     var mapViewModel: MIAMapViewModel
     
+    @EnvironmentObject
+    private var buildingsViewModel: BuildingsListViewModel
+
     @State
     var buildingDetail: BuildingDetail
     
@@ -123,18 +127,50 @@ private extension BuildingDetailSuccessView {
     }
     
     var architectsDetails: some View {
-        
-        ForEach(buildingDetail.architects) { architect in
-            
-            Text(architect.fullName)
-                .underline()
-                .onTapGesture {
+
+        let architects = buildingDetail.architects
+        let counts = CatalogSearch.catalogCounts(for: architects, in: buildingsViewModel.state)
+
+        return VStack(spacing: 0) {
+
+            ForEach(architects) { architect in
+
+                if architect.id != architects.first?.id {
+                    Divider()
+                }
+
+                Button {
                     router.showArchitectDetail(id: architect.id)
+                } label: {
+
+                    HStack(spacing: 12) {
+
+                        VStack(alignment: .leading, spacing: 3) {
+
+                            Text(architect.fullName)
+                            if let counts = counts[architect.id] {
+                                ArchitectCountLabels(counts: counts)
+                            }
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                        Image(systemName: "chevron.forward")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                            .accessibilityHidden(true)
+                    }
+                    .multilineTextAlignment(.leading)
+                    .padding(.vertical, 8)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("building.detail.architect.\(architect.id)")
+            }
         }
     }
-    
+
     var locationDetail: some View {
 
         Button {
