@@ -88,9 +88,7 @@ public enum CatalogSearch {
         }
 
         let architectHits = orderedHits(architectItems, direct: directArchitectIDs, associated: associatedArchitectIDs)
-        let counts = buildingAvailability == .loaded
-            ? catalogCounts(for: architectHits, in: buildingItems)
-            : [:]
+        let counts = catalogCounts(for: architectHits, in: buildings)
 
         return Result(
             buildings: orderedHits(buildingItems, direct: directBuildingIDs, associated: associatedBuildingIDs),
@@ -116,9 +114,12 @@ public enum CatalogSearch {
         var countries = Set<String>()
     }
 
-    private static func catalogCounts(for architects: [Architect], in buildings: [Building]) -> [Int: ArchitectCounts] {
+    public static func catalogCounts(
+        for architects: [Architect],
+        in catalog: LoadingState<[Building]>
+    ) -> [Int: ArchitectCounts] {
 
-        guard !architects.isEmpty else { return [:] }
+        guard !architects.isEmpty, case .success(let buildings) = catalog else { return [:] }
 
         let hitIDs = Set(architects.map(\.id))
         var associations: [Int: Associations] = [:]

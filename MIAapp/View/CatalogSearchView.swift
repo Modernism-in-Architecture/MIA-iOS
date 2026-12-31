@@ -147,7 +147,7 @@ struct CatalogSearchView: View {
 
                             Text(architect.fullName)
                             if let counts = results.architectCounts[architect.id] {
-                                countLabels(counts)
+                                ArchitectCountLabels(counts: counts)
                             }
                         }
                         .fixedSize(horizontal: false, vertical: true)
@@ -158,8 +158,16 @@ struct CatalogSearchView: View {
             }
         }
     }
+}
 
-    private func countLabels(_ counts: CatalogSearch.ArchitectCounts) -> some View {
+struct ArchitectCountLabels: View {
+
+    @Environment(\.dynamicTypeSize)
+    private var dynamicTypeSize
+
+    let counts: CatalogSearch.ArchitectCounts
+
+    var body: some View {
 
         let buildings = counts.buildings == 1 ? Text("1 building") : Text("\(counts.buildings) buildings")
         let cities = counts.cities == 1 ? Text("1 city") : Text("\(counts.cities) cities")
@@ -167,8 +175,10 @@ struct CatalogSearchView: View {
 
         return ViewThatFits(in: .horizontal) {
 
-            Text("\(buildings) · \(cities) · \(countries)")
-                .fixedSize(horizontal: true, vertical: false)
+            if !dynamicTypeSize.isAccessibilitySize {
+                Text("\(buildings) · \(cities) · \(countries)")
+                    .fixedSize(horizontal: true, vertical: false)
+            }
             VStack(alignment: .leading, spacing: 2) {
                 buildings
                 cities

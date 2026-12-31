@@ -46,10 +46,77 @@ final class BuildingFlowTests: XCTestCase {
     }
 
     @MainActor
+    func testBuildingArchitectNavigationAndReturn() {
+
+        let app = launch(
+            environment: ["MIA_TEST_BUILDING_URL": "MIAApp://building/42"],
+            additionalArguments: ["--mia-test-building-architects"]
+        )
+        assertFixtureDetail(in: app)
+        let row = app.buttons["building.detail.architect.7"]
+        XCTAssertTrue(row.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertTrue(row.label.contains("Gropius, Walter"))
+        XCTAssertTrue(row.label.contains("1 building, 1 city, 1 country"), row.label)
+        XCTAssertGreaterThanOrEqual(row.frame.height, 44)
+        for _ in 0..<3 where row.frame.maxY > app.frame.maxY - 100 {
+            app.swipeUp()
+        }
+        attachScreenshot(of: app, named: "rows-single")
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.7)).tap()
+        XCTAssertTrue(app.scrollViews.staticTexts["Gropius, Walter"].waitForExistence(timeout: timeout))
+        attachScreenshot(of: app, named: "architect-detail")
+        goBack(in: app)
+        assertFixtureDetail(in: app)
+        XCTAssertTrue(row.waitForExistence(timeout: timeout))
+        attachScreenshot(of: app, named: "rows-return")
+    }
+
+    @MainActor
+    func testBuildingArchitectWithoutCatalog() {
+
+        let app = launch(
+            failFirstRequest: true,
+            environment: ["MIA_TEST_BUILDING_URL": "MIAApp://building/42"],
+            additionalArguments: ["--mia-test-building-architects"]
+        )
+        let row = app.buttons["building.detail.architect.7"]
+        XCTAssertTrue(row.waitForExistence(timeout: timeout))
+        XCTAssertEqual(row.label, "Gropius, Walter")
+        row.tap()
+        XCTAssertTrue(app.scrollViews.staticTexts["Gropius, Walter"].waitForExistence(timeout: timeout))
+    }
+
+    @MainActor
+    func testBuildingArchitectRowsAtLargeTextSize() {
+
+        let app = launch(
+            environment: ["MIA_TEST_BUILDING_URL": "MIAApp://building/42"],
+            additionalArguments: [
+                "--mia-test-multiple-architects",
+                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"
+            ]
+        )
+        let first = app.buttons["building.detail.architect.7"]
+        let second = app.buttons["building.detail.architect.8"]
+        XCTAssertTrue(first.waitForExistence(timeout: timeout))
+        XCTAssertTrue(second.waitForExistence(timeout: timeout))
+        XCTAssertLessThan(first.frame.maxY, second.frame.minY)
+        XCTAssertTrue(second.label.contains("Schütte-Lihotzky von Hohenberg, Margarete"))
+        XCTAssertTrue(second.label.contains("1 building, 1 city, 1 country"), second.label)
+        for _ in 0..<4 where second.frame.maxY > app.frame.maxY - 100 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+            start.press(forDuration: 0.1, thenDragTo: end)
+        }
+        attachScreenshot(of: app, named: "rows-large")
+    }
+
+    @MainActor
     func testBuildingLinkOpensDetailOnHome() {
 
         let app = launch(environment: ["MIA_TEST_BUILDING_URL": "MIAApp://building/42"])
         assertFixtureDetail(in: app)
+        XCTAssertFalse(app.staticTexts["ARCHITECTS"].exists)
 
         goBack(in: app)
         XCTAssertTrue(buildingRow(in: app).waitForExistence(timeout: timeout))

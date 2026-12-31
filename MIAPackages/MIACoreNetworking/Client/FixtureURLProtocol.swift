@@ -104,6 +104,18 @@ final class FixtureURLProtocol: URLProtocol {
     private static let testsRelatedBuildings = ProcessInfo.processInfo.arguments.contains("--mia-test-related-buildings")
     private static let houseName = testsRelatedBuildings ? "Museum of Modern Architecture" : "Fixture House"
 
+    private static let people = {
+
+        let architect = #"{"id": 7, "firstName": "Walter", "lastName": "Gropius"}"#
+        if ProcessInfo.processInfo.arguments.contains("--mia-test-multiple-architects") {
+            return architect + #",{"id": 8, "firstName": "Margarete", "lastName": "Schütte-Lihotzky von Hohenberg"}"#
+        }
+        return architect
+    }()
+
+    private static let detailPeople = ProcessInfo.processInfo.arguments.contains("--mia-test-building-architects")
+        || ProcessInfo.processInfo.arguments.contains("--mia-test-multiple-architects") ? people : ""
+
     private static let fixtureHouse = {
 
         let testsThumbnails = ProcessInfo.processInfo.arguments.contains("--mia-test-catalog-thumbnails")
@@ -119,7 +131,7 @@ final class FixtureURLProtocol: URLProtocol {
           "yearOfConstruction": "1929",
           "city": "\(city)",
           "country": "\(country)",
-          "architects": [{"id": 7, "firstName": "Walter", "lastName": "Gropius"}],
+          "architects": [\(people)],
           "latitude": 51.84,
           "longitude": 12.23,
           "feedImage": "https://fixture.invalid/\(failsMapImage ? "unavailable-preview.png" : "house.png")",
@@ -200,7 +212,7 @@ final class FixtureURLProtocol: URLProtocol {
         "description": "",
         "descriptionMarkdown": "",
         "directions": "",
-        "architects": [],
+        "architects": [\(detailPeople)],
         "absoluteURL": "https://fixture.invalid/buildings/42"
       }
     }
