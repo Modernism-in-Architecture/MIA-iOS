@@ -16,6 +16,17 @@ final class HomeBuildingCardTests: XCTestCase {
         }
     }
 
+    func testGlassCaptionReservesPhotoStripAndBookmarkWithoutOuterInset() {
+
+        let layout = HomePhotoCardLayout(inset: 0)
+        for width: CGFloat in [300, 370] {
+
+            XCTAssertEqual(layout.height(width: width, glassHeight: 72, symbolHeight: 0), width / 1.05)
+            XCTAssertEqual(layout.height(width: width, glassHeight: 300, symbolHeight: 50), 300 + width / 4)
+            XCTAssertEqual(layout.height(width: width, glassHeight: 300, symbolHeight: 100), 408)
+        }
+    }
+
     @MainActor
     func testHomeCaptionsGrowWhileNonemptySearchTextKeepsSingleLineLimit() {
 
@@ -29,7 +40,7 @@ final class HomeBuildingCardTests: XCTestCase {
 
             for typeface in [HomeBuildingTitleTypeface.jost, .system, .bauhaus] {
 
-                for mode in [HomeBuildingCardDisplayMode.classic, .textOnPhoto] {
+                for mode in [HomeBuildingCardDisplayMode.classic, .textOnPhoto, .photoFocusWide, .glassCaption] {
 
                     let shortHeight = height(baba, width: width, mode: mode, typeface: typeface)
                     let longHeight = height(long, width: width, mode: mode, typeface: typeface)

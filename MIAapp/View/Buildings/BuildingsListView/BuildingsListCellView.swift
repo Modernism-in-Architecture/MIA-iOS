@@ -38,7 +38,7 @@ struct BuildingsListCellView: View {
 
                 switch displayMode {
 
-                case .textOnPhoto:
+                case .textOnPhoto, .photoFocusWide, .glassCaption:
                     photoCard
 
                 case .classic:
@@ -53,16 +53,22 @@ struct BuildingsListCellView: View {
 
     private var photoCard: some View {
 
-        HomePhotoCardLayout(inset: glassCaptionInset) {
+        let edgeToEdge = displayMode == .glassCaption
+        let titleFont = edgeToEdge
+            ? titleTypeface.font(relativeTo: .body, systemFont: .body)
+            : titleTypeface.font(relativeTo: .headline, systemFont: .headline)
+
+        return HomePhotoCardLayout(inset: edgeToEdge ? 0 : glassCaptionInset) {
 
             caption(
-                titleFont: titleTypeface.font(relativeTo: .headline, systemFont: .headline),
+                titleFont: titleFont,
                 lineLimit: nil,
                 spacing: min(captionSpacing, 16)
             )
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(glassCaptionInset)
-                .glassEffect(.regular, in: .rect(cornerRadius: glassCornerRadius))
+                .padding(edgeToEdge ? classicCaptionPadding : glassCaptionInset)
+                .frame(maxWidth: displayMode == .textOnPhoto ? nil : .infinity, alignment: .leading)
+                .glassEffect(.regular, in: .rect(cornerRadius: edgeToEdge ? 0 : glassCornerRadius))
             bookmark
         }
         .background {
