@@ -11,12 +11,11 @@ import MIACoreUI
 
 struct ArchitectDetailSuccessView: View {
     
-    @EnvironmentObject
-    var router: MIARouter
-    
+    @AppStorage(HomeBuildingCardDisplayMode.storageKey, store: AppAppearance.settingsStore)
+    private var displayMode = HomeBuildingCardDisplayMode.defaultMode
+
     let detail: ArchitectDetail
-    let columns = [GridItem(.adaptive(minimum: 300, maximum: 400))]
-    
+
     var body: some View {
         
         ScrollView {
@@ -30,7 +29,8 @@ struct ArchitectDetailSuccessView: View {
                     MIAFoldableText(text: detail.attributedDescription)
                 }
                 MIASection("Buildings", ignoreIf: detail.relatedBuildings.isEmpty) {
-                    buildings
+                    BuildingCardGrid(buildings: detail.relatedBuildings, displayMode: displayMode)
+                        .padding(.top, 10)
                 }
             }
             .padding()
@@ -59,21 +59,5 @@ struct ArchitectDetailSuccessView: View {
                     .lineLimit(1)
             }
         }
-    }
-    
-    var buildings: some View {
-        
-        LazyVGrid(columns: columns, alignment:.leading, spacing: 20) {
-            
-            ForEach(detail.relatedBuildings) { building in
-
-                BuildingsListCellView(building: building, searchText: "")
-                    .onTapGesture {
-                        router.showBuildingDetail(id: building.id)
-                    }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(.top, 10)
     }
 }

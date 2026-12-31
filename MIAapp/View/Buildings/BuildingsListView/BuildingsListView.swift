@@ -22,10 +22,10 @@ struct BuildingsListView: View {
     @State
     private var showsSettings = false
 
-    @AppStorage("homeBuildingCardDisplayMode", store: BuildingsListView.settingsStore)
-    private var displayMode: HomeBuildingCardDisplayMode = .textOnPhoto
+    @AppStorage(HomeBuildingCardDisplayMode.storageKey, store: AppAppearance.settingsStore)
+    private var displayMode = HomeBuildingCardDisplayMode.defaultMode
 
-    @AppStorage("homeBuildingTitleTypeface", store: BuildingsListView.settingsStore)
+    @AppStorage("homeBuildingTitleTypeface", store: AppAppearance.settingsStore)
     private var titleTypeface: HomeBuildingTitleTypeface = .jost
 
     var body: some View {
@@ -167,17 +167,5 @@ struct BuildingsListView: View {
                 .accessibilityIdentifier("buildings.error.list")
             }
         }
-    }
-
-    private static var settingsStore: UserDefaults? {
-
-        #if DEBUG
-        if TestLaunch.isUITesting,
-           let suiteName = ProcessInfo.processInfo.environment["MIA_TEST_HOME_CARD_DEFAULTS_SUITE"] {
-            return UserDefaults(suiteName: suiteName)
-        }
-        #endif
-
-        return nil
     }
 }

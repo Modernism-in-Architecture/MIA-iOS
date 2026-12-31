@@ -55,6 +55,7 @@ final class CatalogSearchFlowTests: XCTestCase {
         architect.tap()
         let detail = app.scrollViews.staticTexts["Gropius, Walter"]
         XCTAssertTrue(detail.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertFalse(app.scrollViews.staticTexts["BUILDINGS"].exists)
         attachScreenshot(of: app, named: "surface-architect-light")
         back(from: app)
 
@@ -68,6 +69,74 @@ final class CatalogSearchFlowTests: XCTestCase {
         XCTAssertTrue(mapTab.waitForExistence(timeout: timeout))
         let mapLogo = app.descendants(matching: .any)["map.header.logo"]
         XCTAssertTrue(mapLogo.waitForExistence(timeout: timeout), app.debugDescription)
+    }
+
+    @MainActor
+    func testArchitectCardsFollowHomeSettingsAcrossRelaunches() {
+
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "--mia-ui-testing", "--mia-test-related-buildings", "--mia-compare-flags",
+            "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"
+        ]
+        app.launchEnvironment = [
+            "MIA_TEST_HOME_CARD_DEFAULTS_SUITE": UUID().uuidString,
+            "MIA_TEST_FAVORITE_IDS": "42"
+        ]
+        app.launch()
+        let modes = [
+            ("Photo Focus", "textOnPhoto"),
+            ("Photo Focus Wide", "photoFocusWide"),
+            ("Image & Text", "classic"),
+            ("Glass Caption", "glassCaption")
+        ]
+        for (setting, mode) in modes {
+
+            let settings = app.buttons["home.settings"]
+            XCTAssertTrue(settings.waitForExistence(timeout: timeout))
+            settings.tap()
+            let option = app.buttons[setting]
+            XCTAssertTrue(option.waitForExistence(timeout: timeout), app.debugDescription)
+            option.tap()
+            app.buttons["home.settings.done"].tap()
+
+            let location = app.staticTexts["buildings.location.\(mode).42"]
+            XCTAssertTrue(location.waitForExistence(timeout: timeout))
+            attachScreenshot(of: app, named: "home-\(mode)")
+            let architect = result("catalog.search.architect.7", in: app)
+            openSearch(in: app).typeText("Walter Gropius")
+            XCTAssertTrue(architect.waitForExistence(timeout: timeout))
+            architect.tap()
+
+            let cards = app.scrollViews.buttons.matching(
+                identifier: "Museum of Modern Architecture, Bajina Bašta (Бајина Башта), Serbia"
+            )
+            let favorite = cards.firstMatch
+            XCTAssertTrue(favorite.waitForExistence(timeout: timeout), app.debugDescription)
+            XCTAssertEqual(cards.count, 1)
+            XCTAssertEqual(favorite.value as? String, "Favorite")
+            XCTAssertTrue(app.scrollViews.staticTexts["buildings.location.\(mode).42"].exists)
+            let other = app.scrollViews.buttons["Fixture Library, Berlin, Germany"]
+            XCTAssertTrue(other.exists)
+            XCTAssertNotEqual(other.value as? String, "Favorite")
+            attachScreenshot(of: app, named: "architect-\(mode)")
+            favorite.tap()
+            let title = app.staticTexts["building.detail.title"]
+            XCTAssertTrue(title.waitForExistence(timeout: timeout))
+            XCTAssertEqual(title.label, "Museum of Modern Architecture")
+            back(from: app)
+            XCTAssertTrue(favorite.waitForExistence(timeout: timeout))
+            app.terminate()
+            app.launch()
+            XCTAssertTrue(location.waitForExistence(timeout: timeout))
+            openSearch(in: app).typeText("Walter Gropius")
+            XCTAssertTrue(architect.waitForExistence(timeout: timeout))
+            architect.tap()
+            XCTAssertTrue(app.scrollViews.staticTexts["buildings.location.\(mode).42"].waitForExistence(timeout: timeout))
+            app.terminate()
+            app.launch()
+        }
     }
 
     @MainActor
