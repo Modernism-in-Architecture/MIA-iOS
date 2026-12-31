@@ -89,19 +89,33 @@ final class FixtureURLProtocol: URLProtocol {
     private static let buildings = {
 
         let testsThumbnails = ProcessInfo.processInfo.arguments.contains("--mia-test-catalog-thumbnails")
-        let failsMapImage = ProcessInfo.processInfo.arguments.contains("--mia-fail-map-image")
-        let previewPath = testsThumbnails ? "catalog-preview.png" : "house.png"
-        let comparesFlags = ProcessInfo.processInfo.arguments.contains("--mia-compare-flags")
-        let city = comparesFlags ? "Bajina Bašta (Бајина Башта)" : "Dessau"
-        let country = comparesFlags ? "Serbia" : "Germany"
         let otherBuildings = testsThumbnails ? thumbnailBuildings : fixtureLibrary
 
         return """
     {
       "data": [
+        \(fixtureHouse),
+        \(otherBuildings)
+      ]
+    }
+    """
+    }()
+
+    private static let testsRelatedBuildings = ProcessInfo.processInfo.arguments.contains("--mia-test-related-buildings")
+    private static let houseName = testsRelatedBuildings ? "Museum of Modern Architecture" : "Fixture House"
+
+    private static let fixtureHouse = {
+
+        let testsThumbnails = ProcessInfo.processInfo.arguments.contains("--mia-test-catalog-thumbnails")
+        let failsMapImage = ProcessInfo.processInfo.arguments.contains("--mia-fail-map-image")
+        let previewPath = testsThumbnails ? "catalog-preview.png" : "house.png"
+        let comparesFlags = ProcessInfo.processInfo.arguments.contains("--mia-compare-flags")
+        let city = comparesFlags ? "Bajina Bašta (Бајина Башта)" : "Dessau"
+        let country = comparesFlags ? "Serbia" : "Germany"
+        return """
         {
           "id": 42,
-          "name": "Fixture House",
+          "name": "\(houseName)",
           "yearOfConstruction": "1929",
           "city": "\(city)",
           "country": "\(country)",
@@ -110,11 +124,8 @@ final class FixtureURLProtocol: URLProtocol {
           "longitude": 12.23,
           "feedImage": "https://fixture.invalid/\(failsMapImage ? "unavailable-preview.png" : "house.png")",
           "previewImage": "https://fixture.invalid/\(previewPath)"
-        },
-        \(otherBuildings)
-      ]
-    }
-    """
+        }
+        """
     }()
 
     private static let fixtureLibrary = """
@@ -170,7 +181,7 @@ final class FixtureURLProtocol: URLProtocol {
     {
       "data": {
         "id": 42,
-        "name": "Fixture House",
+        "name": "\(houseName)",
         "yearOfConstruction": "1929",
         "isProtected": false,
         "address": "",
@@ -213,7 +224,7 @@ final class FixtureURLProtocol: URLProtocol {
         "deathCountry": "",
         "description": "",
         "descriptionMarkdown": "",
-        "relatedBuildings": [],
+        "relatedBuildings": [\(testsRelatedBuildings ? fixtureHouse + ", " + fixtureLibrary : "")],
         "absoluteURL": "https://fixture.invalid/architects/7"
       }
     }
